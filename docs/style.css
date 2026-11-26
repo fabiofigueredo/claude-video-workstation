@@ -69,7 +69,7 @@ nav.top ul a:hover { opacity: 1; color: var(--or-2); }
 .statement { padding: clamp(90px, 12vw, 170px) var(--pad) clamp(70px, 9vw, 120px); display: grid; place-items: center; }
 .st-grid { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: clamp(14px, 2vw, 28px); row-gap: 6px; }
 .st-word { font-weight: 600; letter-spacing: -0.05em; line-height: .9; font-size: clamp(46px, 9vw, 132px); text-transform: uppercase; }
-.st-chip { width: clamp(52px, 8vw, 118px); aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #1a0a05; }
+.st-chip { display: block; flex: none; width: clamp(52px, 8vw, 118px); aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #1a0a05; }
 .st-row { display: flex; align-items: center; gap: clamp(14px, 2vw, 28px); }
 .st-chip video { width: 100%; height: 100%; object-fit: cover; object-position: 80% 50%; transform: scale(1.9); transform-origin: 64% 51%; }
 .st-copy { grid-column: 1; justify-self: end; max-width: 250px; font: 500 12px/1.6 var(--mono); letter-spacing: .08em; text-transform: uppercase; text-align: justify; }
