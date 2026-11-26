@@ -37,6 +37,10 @@ video.addEventListener("timeupdate", () => {
   chapterBtns.forEach((b, i) => b.classList.toggle("on", i === cur));
 });
 
+// keep the statement chip on the 3D opener part of the demo
+const chip = document.getElementById("chip-video");
+chip.addEventListener("timeupdate", () => { if (chip.currentTime < 49.5 || chip.currentTime > 55.8) chip.currentTime = 49.5; });
+
 // ---------- component filters ----------
 const rows = [...document.querySelectorAll("#rows .row")];
 document.getElementById("filters").addEventListener("click", (e) => {
