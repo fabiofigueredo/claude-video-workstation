@@ -53,8 +53,8 @@ export function createMark(canvas, opts = {}) {
 
   const ring = new THREE.Mesh(
     new THREE.TorusGeometry(2.05, 0.085, 32, 180),
-    new THREE.MeshPhysicalMaterial({ color: 0xff6a2b, metalness: 0.6, roughness: 0.28,
-      emissive: 0x5a1a00, emissiveIntensity: 0.35 }));
+    new THREE.MeshPhysicalMaterial({ color: 0x4dfff3, metalness: 0.6, roughness: 0.28,
+      emissive: 0x00413d, emissiveIntensity: 0.35 }));
   group.add(ring);
 
   const dots = new THREE.Group();
@@ -66,9 +66,9 @@ export function createMark(canvas, opts = {}) {
   }
   group.add(dots);
 
-  const key = new THREE.DirectionalLight(0xff8a3d, 4.2); key.position.set(-4, 3, 4); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xfff1e0, 2.6); rim.position.set(5, 2, -3); scene.add(rim);
-  const fill = new THREE.DirectionalLight(0xff4d1a, 1.4); fill.position.set(0, -4, 2); scene.add(fill);
+  const key = new THREE.DirectionalLight(0x7dfff6, 4.2); key.position.set(-4, 3, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xeafffd, 2.6); rim.position.set(5, 2, -3); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0x18c9be, 1.4); fill.position.set(0, -4, 2); scene.add(fill);
 
   const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
   let pointer = { x: 0, y: 0 };
