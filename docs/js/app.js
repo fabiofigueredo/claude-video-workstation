@@ -74,7 +74,7 @@ document.getElementById("copy").addEventListener("click", async (e) => {
 // ---------- hero 3D ----------
 const canvas = document.getElementById("hero3d");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-import("./mark3d.js").then(({ createMark }) => {
+import("./mark3d.js?v=5").then(({ createMark }) => {
   const mark = createMark(canvas, { distance: innerWidth < 640 ? 12.5 : 9.5 });
   const fit = () => { const r = canvas.getBoundingClientRect(); mark.resize(r.width, r.height); };
   fit(); addEventListener("resize", fit);
