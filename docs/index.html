@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Video Workstation — edição de vídeo assistida pelo Claude</title>
+<meta name="description" content="Skill do Claude Code que monta no seu computador um ambiente de edição de vídeo assistida por IA, sob medida para o vídeo que você vai fazer: ffmpeg, HyperFrames, three.js, WhisperX, SAM 2.1, Cutie, Depth Anything, BEN2, YuNet e MediaPipe.">
+<meta property="og:title" content="Claude Video Workstation">
+<meta property="og:description" content="Uma skill do Claude Code que transforma seu computador numa estação de edição de vídeo assistida por IA, sob medida para o seu projeto.">
+<meta property="og:image" content="https://fabiofigueredo.github.io/claude-video-workstation/assets/og.jpg">
+<meta property="og:url" content="https://fabiofigueredo.github.io/claude-video-workstation/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F2EDE6">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<header class="hero" id="top">
+  <nav class="top">
+    <a class="brand" href="#top" aria-label="Claude Video Workstation">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6c0-1.2 1.3-1.9 2.3-1.3l10.4 6.4c1 .6 1 2 0 2.6L9.3 18.7C8.3 19.3 7 18.6 7 17.4z" fill="#FF6A2B"/><circle cx="12" cy="12" r="10.6" fill="none" stroke="#F6EFE6" stroke-width="1.4"/></svg>
+      <span>CVW</span>
+    </a>
+    <ul>
+      <li><a href="#demo" data-en="Demo">Demo</a></li>
+      <li><a href="#funcionalidades" data-en="Features">Funcionalidades</a></li>
+      <li><a href="#modos" data-en="How to use">Modos de uso</a></li>
+      <li><a href="#componentes" data-en="Components">Componentes</a></li>
+    </ul>
+    <div class="nav-r">
+      <button class="btn ghost" id="lang" aria-label="Mudar idioma / switch language">◐ <span id="lang-l">EN</span></button>
+      <a class="btn" href="#instalar"><span data-en="Install">Instalar</span> →</a>
+    </div>
+  </nav>
+
+  <h1 class="hero-title">Video Workstation</h1>
+  <canvas id="hero3d" aria-hidden="true"></canvas>
+
+  <div class="hero-foot">
+    <p class="mono" data-en="A Claude Code skill<br>for AI-assisted video editing">Skill para Claude Code<br>de edição de vídeo assistida</p>
+    <p class="mono" style="text-align:right">MIT · EN / PT-BR</p>
+  </div>
+</header>
+
+<section class="statement">
+  <div class="st-grid rv">
+    <span class="st-word" data-en="Edit">Edite</span>
+    <span class="st-chip"><video src="assets/demo.mp4#t=50" poster="assets/chip.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video></span>
+    <span class="st-word" data-en="by">por</span>
+    <p class="st-copy" data-en="Tell Claude about the video. It installs only what that video needs, explains every tool while installing and hands over a ready project folder.">Conte ao Claude como é o vídeo. Ele instala só o que aquele vídeo precisa, explica cada ferramenta enquanto instala e entrega a pasta do projeto pronta.</p>
+    <span class="st-word r" data-en="talking<sup>®</sup>">conversa<sup>®</sup></span>
+  </div>
+</section>
+
+<section class="tools">
+  <p class="mono" data-en="[ The tools it sets up for you ] ↓">[ As ferramentas que ela monta para você ] ↓</p>
+  <div class="marquee"><div class="track" id="track">
+    <span>ffmpeg</span><span>HyperFrames</span><span>three.js</span><span>PyTorch CUDA</span><span>WhisperX</span><span>SAM 2.1</span><span>Cutie</span><span>Depth Anything V2</span><span>BEN2</span><span>YuNet</span><span>MediaPipe</span>
+  </div></div>
+</section>
+
+<section class="demo" id="demo">
+  <div class="head rv">
+    <h2><span data-en="Example project">Projeto exemplo</span> <svg class="arr" viewBox="0 0 20 20"><path d="M10 2v13M4 10l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none"/></svg></h2>
+    <p class="mono"><a href="https://github.com/fabiofigueredo/claude-video-workstation" data-en="View on GitHub →">Ver no GitHub →</a></p>
+  </div>
+  <div class="demo-grid rv">
+    <div class="card video">
+      <video id="demo-video" src="assets/demo.mp4" poster="assets/poster.jpg" controls playsinline preload="metadata"></video>
+    </div>
+    <div class="card chapters">
+      <h3 data-en="Café Aurora: a launch Reels, from zero to the first edit">Café Aurora: um Reels de lançamento, do zero à primeira edição</h3>
+      <ol id="chapters">
+        <li><button data-t="4.6"><span data-en="Project conversation">Conversa sobre o projeto</span><span>0:04</span></button></li>
+        <li><button data-t="16.4"><span data-en="Tailored install plan">Plano sob medida</span><span>0:16</span></button></li>
+        <li><button data-t="23.2"><span data-en="Diagnosis and guided install">Diagnóstico e instalação explicada</span><span>0:23</span></button></li>
+        <li><button data-t="33"><span data-en="Real smoke test">Teste de verdade</span><span>0:33</span></button></li>
+        <li><button data-t="38"><span data-en="Project folder">Pasta do projeto</span><span>0:38</span></button></li>
+        <li><button data-t="44"><span data-en="First edit, by chat">Primeira edição, conversando</span><span>0:44</span></button></li>
+      </ol>
+      <div class="cap" style="position:static;margin-top:16px"><span class="tag">Reels 9:16</span><span class="tag" data-en="Captions">Legendas</span><span class="tag" data-en="3D opener">Abertura 3D</span><span class="tag" data-en="Speech cuts">Cortes pela fala</span></div>
+      <p class="note" data-en="Illustrative simulation of a session. The 3D opener on the phone is rendered live with the same three.js scene used on this page.">Simulação ilustrativa de uma sessão. A abertura 3D no celular é renderizada de verdade, com a mesma cena three.js desta página.</p>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="funcionalidades">
+  <div class="head rv">
+    <h2><span data-en="What it does">O que ela faz</span> <svg class="arr" viewBox="0 0 20 20"><path d="M10 2v13M4 10l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none"/></svg></h2>
+    <p class="mono" data-en="6 steps · one conversation">6 etapas · uma conversa</p>
+  </div>
+  <div class="feat-grid">
+    <article class="feat rv"><span class="n">01</span><h3 data-en="Interviews you about the video">Conversa sobre o vídeo</h3><p data-en="Two short rounds of multiple-choice questions: video type, where it will be shown, raw footage, graphics and motion, speech and image. “I don’t know yet” is a valid answer.">Duas rodadas curtas de perguntas com opções: tipo de vídeo, onde vai passar, material bruto, grafismo e motion, fala e imagem. “Não sei ainda” é uma resposta válida.</p></article>
+    <article class="feat rv"><span class="n">02</span><h3 data-en="Builds a tailored plan">Monta um plano sob medida</h3><p data-en="Your answers become a short table: component, what it does in your project, download size. You approve, remove or add items before anything is installed.">As respostas viram uma tabela curta: componente, para que serve no seu projeto e tamanho do download. Você aprova, tira ou põe itens antes de qualquer instalação.</p></article>
+    <article class="feat rv"><span class="n">03</span><h3 data-en="Checks the machine first">Diagnostica a máquina</h3><p data-en="Python 3.12, git, ffmpeg with libx264/zscale, Node, NVIDIA GPU and free disk space against the plan. It stops before a download that would not fit.">Python 3.12, git, ffmpeg com libx264/zscale, Node, GPU NVIDIA e espaço livre comparado ao plano. Para antes de um download que não caberia.</p></article>
+    <article class="feat rv"><span class="n">04</span><h3 data-en="Installs and explains">Instala explicando</h3><p data-en="Each component is introduced in two or three sentences tied to your project. The installer picks the PyTorch CUDA build for your GPU, locks versions and resumes downloads.">Cada componente é apresentado em duas ou três frases ligadas ao seu projeto. O instalador escolhe o build CUDA do PyTorch pela sua GPU, trava versões e retoma downloads.</p></article>
+    <article class="feat rv"><span class="n">05</span><h3 data-en="Tests for real">Testa de verdade</h3><p data-en="Every model runs a real inference on your GPU (or CPU), and the 3D scene renders a test clip. You hear in plain words what works and what does not.">Cada modelo faz uma inferência real na GPU (ou CPU), e a cena 3D renderiza um clipe de teste. Você ouve em linguagem simples o que funcionou e o que não.</p></article>
+    <article class="feat rv"><span class="n">06</span><h3 data-en="Hands over the project folder">Entrega a pasta do projeto</h3><p data-en="Raw/, Music/, Graphics/, work/, Deliveries/ plus CLAUDE.md (brief and environment paths for Claude) and COMO-USAR.md (your guide, with requests written for your video).">Brutos/, Musica/, Graficos/, work/, Entregas/, mais o CLAUDE.md (briefing e caminhos para o Claude) e o COMO-USAR.md (seu guia, com pedidos escritos para o seu vídeo).</p></article>
+  </div>
+</section>
+
+<section class="modes" id="modos">
+  <div class="head rv">
+    <h2><span data-en="Ways to use it">Modos de uso</span> <svg class="arr" viewBox="0 0 20 20"><path d="M10 2v13M4 10l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none"/></svg></h2>
+    <p class="mono" data-en="Ask in your own words">Peça com as suas palavras</p>
+  </div>
+  <div class="mode-grid">
+    <article class="mode rv">
+      <div class="top"><h3 data-en="New project">Projeto novo</h3><span class="mono">A</span></div>
+      <p data-en="The main mode. Claude asks its questions, shows the plan and waits for your OK before installing anything.">O modo principal. O Claude faz as perguntas, mostra o plano e espera o seu OK antes de instalar qualquer coisa.</p>
+      <div class="prompt" data-en="I’m starting a new video project, set up my editing environment.">Vou começar um projeto de vídeo novo, prepara o ambiente de edição.</div>
+    </article>
+    <article class="mode rv">
+      <div class="top"><h3 data-en="New machine">Máquina nova</h3><span class="mono">B</span></div>
+      <p data-en="Get another computer ready without hunting for tools, CUDA versions and model weights.">Prepare outro computador sem caçar ferramentas, versões de CUDA e pesos de modelos.</p>
+      <div class="prompt" data-en="Prepare this machine for editing Reels with animated captions.">Prepara esta máquina para editar Reels com legendas animadas.</div>
+    </article>
+    <article class="mode rv">
+      <div class="top"><h3 data-en="Add capabilities later">Adicionar recursos depois</h3><span class="mono">C</span></div>
+      <p data-en="Run it again: it skips what is ready and installs only what is missing.">Rode de novo: ela pula o que já está pronto e instala só o que falta.</p>
+      <div class="prompt" data-en="Run the Claude Video Workstation again and add the AI background blur.">Roda o Claude Video Workstation de novo e acrescenta o desfoque de fundo com IA.</div>
+    </article>
+    <article class="mode rv">
+      <div class="top"><h3 data-en="Scripts without Claude">Scripts sem o Claude</h3><span class="mono">D</span></div>
+      <p data-en="The scripts use only Python’s standard library and can run on their own.">Os scripts usam só a biblioteca padrão do Python e rodam sozinhos.</p>
+<pre class="cmd"><span class="c"># diagnóstico · diagnosis</span>
+python scripts/check_env.py --root D:/IA --need-gb 8
+<span class="c"># plano e instalação · plan and install</span>
+py -3.12 scripts/setup_ai_stack.py --root D:/IA --only whisperx,yunet,mediapipe --dry-run
+py -3.12 scripts/setup_ai_stack.py --root D:/IA --only whisperx,yunet,mediapipe
+<span class="c"># teste · smoke test</span>
+D:/IA/venv-video/Scripts/python scripts/smoke_test.py --root D:/IA --only torch,whisperx,yunet</pre>
+    </article>
+  </div>
+  <div class="asks rv">
+    <p class="mono" data-en="[ Then, edit by talking ] ↓">[ Depois, edite conversando ] ↓</p>
+    <div class="ask-list">
+      <span data-en="“transcribe the raw footage and show me the best 30 seconds”">“transcreve o bruto e me mostra os melhores 30 segundos”</span>
+      <span data-en="“reframe to 9:16 following the face”">“reenquadra para 9:16 seguindo o rosto”</span>
+      <span data-en="“big animated captions, one word at a time”">“legendas animadas grandes, uma palavra por vez”</span>
+      <span data-en="“blur the background of the wide shots”">“desfoca o fundo dos planos abertos”</span>
+      <span data-en="“a 5 s opener with our logo in 3D metal”">“abertura de 5 s com o logo em 3D metálico”</span>
+      <span data-en="“text passing behind the person”">“texto passando atrás da pessoa”</span>
+      <span data-en="“export a Reels version under 90 seconds”">“exporta uma versão para Reels com menos de 90 s”</span>
+    </div>
+  </div>
+</section>
+
+<section class="components" id="componentes">
+  <div class="head rv">
+    <h2><span data-en="Components">Componentes</span> <svg class="arr" viewBox="0 0 20 20"><path d="M10 2v13M4 10l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none"/></svg></h2>
+    <p class="mono" data-en="Only what your video needs">Só o que o seu vídeo precisa</p>
+  </div>
+  <div class="filters rv" id="filters">
+    <button class="on" data-f="all" data-en="All">Todos</button>
+    <button data-f="text" data-en="Animated text">Textos animados</button>
+    <button data-f="captions" data-en="Captions">Legendas</button>
+    <button data-f="3d" data-en="3D motion">Motion 3D</button>
+    <button data-f="cuts" data-en="Speech cuts">Cortes pela fala</button>
+    <button data-f="fx" data-en="AI effects">Efeitos com IA</button>
+    <button data-f="vertical" data-en="Vertical follow-face">Vertical seguindo o rosto</button>
+  </div>
+  <div class="rows" id="rows">
+    <div class="row" data-k="all text captions 3d cuts fx vertical"><h4><a href="https://ffmpeg.org">ffmpeg</a></h4><p data-en="Cuts, formats, color, HDR→SDR, straightening, audio mix, export. Always installed, with the ffmpeg skill.">Cortes, formatos, cor, HDR→SDR, endireitar câmera, mixagem, exportação. Sempre instalado, com a skill ffmpeg.</p><span class="g" data-en="no GPU">sem GPU</span><span class="s">~200 MB</span></div>
+    <div class="row" data-k="text captions 3d"><h4><a href="https://github.com/heygen-com/hyperframes">HyperFrames</a></h4><p data-en="Titles, name tags, captions and text cards built in HTML and rendered frame by frame.">Títulos, nomes, legendas e cartões animados feitos em HTML e renderizados quadro a quadro.</p><span class="g" data-en="no GPU">sem GPU</span><span class="s">~200 MB</span></div>
+    <div class="row" data-k="3d"><h4><a href="https://threejs.org">three.js</a></h4><p data-en="3D motion inside HyperFrames: logos and text in relief, spinning products, particles, camera fly-throughs, transparent background.">Motion 3D dentro do HyperFrames: logo e texto em relevo, produto girando, partículas, câmera voando, fundo transparente.</p><span class="g">WebGL</span><span class="s">~5 MB</span></div>
+    <div class="row" data-k="captions cuts fx"><h4><a href="https://pytorch.org">PyTorch</a></h4><p data-en="Engine for the AI models. CUDA build chosen for your GPU (cu126 for GTX 10xx, cu128 for newer).">Motor dos modelos de IA. Build CUDA escolhido pela sua GPU (cu126 para GTX 10xx, cu128 para as mais novas).</p><span class="g">CUDA</span><span class="s">~2,8 GB</span></div>
+    <div class="row" data-k="captions cuts"><h4><a href="https://github.com/m-bain/whisperX">WhisperX</a></h4><p data-en="Speech-to-text with word timestamps: captions, cutting pauses, finding the best lines.">Transcrição com tempo por palavra: legendas, cortar pausas, achar as melhores falas.</p><span class="g" data-en="GPU optional">GPU opcional</span><span class="s">~3,5 GB</span></div>
+    <div class="row" data-k="fx vertical"><h4><a href="https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet">YuNet</a></h4><p data-en="Fast face detection: framing checks and the seed for person cutouts.">Detector de rostos rápido: confere enquadramento e dá o ponto de partida dos recortes.</p><span class="g" data-en="no GPU">sem GPU</span><span class="s">&lt;1 MB</span></div>
+    <div class="row" data-k="fx"><h4><a href="https://github.com/facebookresearch/sam2">SAM 2.1</a></h4><p data-en="Cuts out a person or object from a click or a detected face.">Recorta uma pessoa ou objeto a partir de um clique ou do rosto detectado.</p><span class="g" data-en="GPU recommended">GPU recomendada</span><span class="s">~320 MB</span></div>
+    <div class="row" data-k="fx"><h4><a href="https://github.com/hkchengrex/Cutie">Cutie</a></h4><p data-en="Tracks that cutout through the whole shot, frame by frame, without flicker.">Segue o recorte pelo plano inteiro, quadro a quadro, sem tremer.</p><span class="g" data-en="GPU recommended">GPU recomendada</span><span class="s">~180 MB</span></div>
+    <div class="row" data-k="fx"><h4><a href="https://github.com/DepthAnything/Depth-Anything-V2">Depth Anything V2</a></h4><p data-en="Per-pixel depth: realistic background blur, darkening only the background.">Profundidade por pixel: desfoque de fundo realista, escurecer só o fundo.</p><span class="g" data-en="GPU recommended">GPU recomendada</span><span class="s">~100 MB</span></div>
+    <div class="row" data-k="fx"><h4><a href="https://github.com/PramaLLC/BEN2">BEN2</a></h4><p data-en="High-precision background removal for photos and thumbnails.">Recorte de fundo de alta precisão em fotos e miniaturas.</p><span class="g" data-en="GPU recommended">GPU recomendada</span><span class="s">~1,1 GB</span></div>
+    <div class="row" data-k="vertical"><h4><a href="https://github.com/google-ai-edge/mediapipe">MediaPipe</a></h4><p data-en="Face landmarks: reframe 16:9 into 9:16 following whoever is speaking.">Pontos do rosto: reenquadrar 16:9 em 9:16 seguindo quem fala.</p><span class="g" data-en="no GPU">sem GPU</span><span class="s">~5 MB</span></div>
+  </div>
+  <p class="pipeline rv" data-en="YuNet → SAM 2.1 → Cutie → Depth Anything is the chain behind <em>text passing behind the person</em> and <em>lens-like background blur</em>.">YuNet → SAM 2.1 → Cutie → Depth Anything é a combinação por trás do <em>texto passando atrás da pessoa</em> e do <em>desfoque de fundo de lente</em>.</p>
+</section>
+
+<section class="install" id="instalar">
+  <div class="install-card rv">
+    <div>
+      <h2 data-en="Install in one line">Instale em uma linha</h2>
+      <p data-en="Clone the repository into your Claude Code skills folder, then open a <strong>new</strong> session so the skill is loaded.">Clone o repositório na pasta de skills do Claude Code e abra uma sessão <strong>nova</strong>, para a skill ser carregada.</p>
+      <ul class="req">
+        <li data-en="Claude Code (CLI, desktop app or IDE extension)">Claude Code (CLI, app desktop ou extensão de IDE)</li>
+        <li data-en="Windows 10/11, Linux or macOS">Windows 10/11, Linux ou macOS</li>
+        <li data-en="Under 2 GB for cuts, text and 3D; up to ~20 GB with every AI component">Menos de 2 GB para cortes, textos e 3D; até ~20 GB com todos os componentes de IA</li>
+        <li data-en="NVIDIA GPU with 4 GB+ recommended for AI effects; GTX 10xx supported via CUDA 12.6">GPU NVIDIA de 4 GB+ recomendada para efeitos de IA; GTX 10xx suportada via CUDA 12.6</li>
+      </ul>
+    </div>
+    <div>
+      <div class="tabs" id="tabs">
+        <button class="on" data-os="unix">macOS / Linux</button>
+        <button data-os="win">Windows</button>
+      </div>
+      <div class="code">
+<pre data-os="unix">git clone https://github.com/fabiofigueredo/claude-video-workstation \
+  ~/.claude/skills/claude-video-workstation</pre>
+<pre data-os="win" hidden>git clone https://github.com/fabiofigueredo/claude-video-workstation `
+  "$env:USERPROFILE\.claude\skills\claude-video-workstation"</pre>
+        <button class="btn copy" id="copy" data-en="Copy">Copiar</button>
+      </div>
+      <ol class="steps">
+        <li data-en="Open a new Claude Code session and say: <code>set up my video editing environment</code>">Abra uma sessão nova do Claude Code e diga: <code>prepara o ambiente de edição de vídeo</code></li>
+        <li data-en="Answer the questions and approve the plan.">Responda às perguntas e aprove o plano.</li>
+        <li data-en="When it finishes, open a new session <strong>inside the project folder</strong> and start editing.">No fim, abra uma sessão nova <strong>dentro da pasta do projeto</strong> e comece a editar.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-card">
+    <div class="foot-top">
+      <ul class="mono">
+        <li><a href="https://github.com/fabiofigueredo/claude-video-workstation">GitHub</a></li>
+        <li><a href="https://github.com/fabiofigueredo/claude-video-workstation/blob/main/SKILL.md">SKILL.md</a></li>
+        <li><a href="https://github.com/fabiofigueredo/claude-video-workstation/blob/main/references/armadilhas.md" data-en="Troubleshooting">Problemas e soluções</a></li>
+        <li><a href="https://github.com/fabiofigueredo/claude-video-workstation/issues" data-en="Report an issue">Relatar um problema</a></li>
+      </ul>
+      <p class="mono" style="max-width:420px;color:var(--ink-2)" data-en="Born from a real multi-camera interview documentary edited end to end with Claude Code: six synced cameras, iPhone HDR, depth blur, text behind people.">Nasceu de um documentário real de entrevistas com várias câmeras, editado do início ao fim com o Claude Code: seis câmeras sincronizadas, HDR de iPhone, desfoque por profundidade, texto atrás das pessoas.</p>
+    </div>
+    <div class="foot-big">Video Workstation<span>.</span></div>
+    <div class="foot-bot mono">
+      <span data-en="Community project · not affiliated with or endorsed by Anthropic · “Claude” is a trademark of Anthropic">Projeto da comunidade · sem vínculo nem endosso da Anthropic · “Claude” é marca da Anthropic</span>
+      <span>MIT · <a href="https://github.com/fabiofigueredo">Fábio Figueredo</a></span>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

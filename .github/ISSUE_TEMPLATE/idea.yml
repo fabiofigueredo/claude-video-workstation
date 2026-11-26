@@ -1,0 +1,14 @@
+name: Ideia ou novo componente / Idea or new component
+description: Sugira um recurso, um tipo de vídeo ou uma ferramenta nova / Suggest a feature, a video type or a new tool
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: O que o seu vídeo precisa? / What does your video need?
+      description: Descreva o efeito ou o fluxo, não só a ferramenta / Describe the effect or workflow, not just the tool
+    validations: { required: true }
+  - type: input
+    id: tool
+    attributes:
+      label: Ferramenta sugerida (opcional) / Suggested tool (optional)

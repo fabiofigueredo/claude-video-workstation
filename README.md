@@ -4,6 +4,15 @@
 
 **Uma skill do [Claude Code](https://claude.com/claude-code) que transforma seu computador numa estação de edição de vídeo assistida por IA, sob medida para o vídeo que você vai fazer.**
 
+[![Site](https://img.shields.io/badge/site-GitHub%20Pages-FF5A1F)](https://fabiofigueredo.github.io/claude-video-workstation/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0E0D0C)](LICENSE)
+![Claude Code skill](https://img.shields.io/badge/Claude%20Code-skill-F2EDE6)
+![EN / PT-BR](https://img.shields.io/badge/lang-EN%20%2F%20PT--BR-5d5750)
+
+[![Demo: a Reels project built with the skill / Demo: um Reels montado com a skill](docs/assets/poster.jpg)](https://fabiofigueredo.github.io/claude-video-workstation/#demo)
+
+**Site, demo video and docs / Site, vídeo de exemplo e documentação:** https://fabiofigueredo.github.io/claude-video-workstation/
+
 [English](#english) · [Português](#português)
 
 > Community project. Not affiliated with or endorsed by Anthropic. "Claude" is a trademark of Anthropic.
@@ -86,6 +95,7 @@ assets/CLAUDE.projeto.md     template: project brief + environment for Claude
 assets/COMO-USAR.md          template: usage guide for the user
 assets/threejs-cena/         tested HyperFrames + three.js starter scene (importmap, addons,
                              seek-driven frames, transparent background) and copiar_three.py
+docs/                        project site (GitHub Pages) with the demo video
 ```
 
 ### Requirements
@@ -244,6 +254,7 @@ assets/CLAUDE.projeto.md     modelo: briefing + ambiente, para o Claude
 assets/COMO-USAR.md          modelo: guia de uso, para o usuário
 assets/threejs-cena/         cena inicial testada de HyperFrames + three.js (importmap, addons,
                              quadros guiados pelo tempo, fundo transparente) e copiar_three.py
+docs/                        site do projeto (GitHub Pages) com o vídeo de exemplo
 ```
 
 ### Requisitos

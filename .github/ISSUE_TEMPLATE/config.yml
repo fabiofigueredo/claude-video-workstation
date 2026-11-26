@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Site e documentação / Site and docs
+    url: https://fabiofigueredo.github.io/claude-video-workstation/
+    about: Funcionalidades, modos de uso e o vídeo de exemplo / Features, usage and the demo video

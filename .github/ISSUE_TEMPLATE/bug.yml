@@ -1,0 +1,37 @@
+name: Problema na instalação ou no teste / Install or test problem
+description: Algo falhou no check_env, setup_ai_stack ou smoke_test / Something failed in check_env, setup_ai_stack or smoke_test
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Antes de abrir, confira [`references/armadilhas.md`](../blob/main/references/armadilhas.md): a maioria dos erros conhecidos já tem correção lá.
+        Before opening, check [`references/armadilhas.md`](../blob/main/references/armadilhas.md): most known errors already have a fix there.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Sistema / OS
+      options: [Windows 10/11, Linux, macOS]
+    validations: { required: true }
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU
+      placeholder: "ex.: RTX 3060 12 GB, GTX 1070, sem GPU / no GPU"
+  - type: input
+    id: components
+    attributes:
+      label: Componentes do plano / Planned components (--only)
+      placeholder: "whisperx,yunet,mediapipe,threejs"
+  - type: textarea
+    id: check_env
+    attributes:
+      label: Saída do check_env.py / check_env.py output
+      render: text
+  - type: textarea
+    id: error
+    attributes:
+      label: Erro / Error
+      description: A mensagem completa e o passo em que apareceu / The full message and the step where it appeared
+      render: text
+    validations: { required: true }
