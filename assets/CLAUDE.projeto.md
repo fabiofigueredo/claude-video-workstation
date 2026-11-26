@@ -1,0 +1,35 @@
+# Projeto de vídeo: {{NOME_DO_PROJETO}}
+
+## Briefing (da conversa de setup)
+- **Tipo de vídeo:** {{TIPO}}
+- **Onde vai passar / formato:** {{DESTINO}}. Resolução e proporção de entrega: {{FORMATO_ENTREGA}}.
+- **Material bruto:** {{MATERIAL}} ({{DETALHES_TECNICOS_DOS_BRUTOS}})
+- **O vídeo precisa de:** {{NECESSIDADES}}
+- **Estilo / referências:** {{ESTILO}}
+- **Observações:** {{OBSERVACOES}}
+
+Antes de decisões de corte, ritmo ou texto, releia o briefing. Se algo mudar no projeto, atualize esta seção.
+
+## Pastas
+- `Brutos/`: originais. Nunca sobrescrever.
+- `Musica/`: trilhas.
+- `Graficos/`: logo, fontes e imagens da marca.
+- `work/`: scripts, segmentos e renders intermediários.
+- `Entregas/`: versões finais, nomeadas como `{{NOME_DO_PROJETO}} - vN (descrição).mp4`.
+
+## Ambiente (instalado pela skill claude-video-workstation)
+- **Componentes instalados:** {{COMPONENTES}}
+- **ffmpeg:** {{FFMPEG}}
+- **Python com torch/GPU:** `{{PYTHON_VIDEO}}`
+- **Python com MediaPipe:** `{{PYTHON_MEDIAPIPE}}`
+- **three.js (motion 3D):** `{{RAIZ}}/motion/node_modules/three`. Cada cena 3D é um projeto do HyperFrames em `work/`, criado a partir de `assets/threejs-cena/` da skill, com `copiar_three.py --root {{RAIZ}}` para levar a biblioteca e os addons para `lib/three/`.
+- **Raiz das ferramentas de IA:** `{{RAIZ}}`. Os repositórios e os pesos ficam aqui; `stack.json` tem as versões.
+- **GPU:** {{GPU}}
+
+## Cuidados técnicos
+- Em qualquer `pip install` no venv de vídeo, use `-c {{RAIZ}}/pin.txt`. Sem isso, o torch CUDA vira CPU.
+- Não rode scripts de dentro de `{{RAIZ}}`, porque a pasta `sam2/` esconde o pacote.
+- Entre o SAM2 e o Cutie no mesmo processo, use `GlobalHydra.instance().clear()`.
+- Grave imagens com `cv2.imencode(...)[1].tofile(caminho)`, porque caminhos com acento fazem o `cv2.imwrite` falhar em silêncio.
+- Nas cenas 3D, use sempre o importmap do modelo (`three` → `./lib/three/three.module.js`) e desenhe a partir do tempo `t` do evento `hf-seek`, nunca com `requestAnimationFrame`.
+- Erros conhecidos e correções: `references/armadilhas.md` da skill claude-video-workstation.

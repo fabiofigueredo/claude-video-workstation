@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+# local test renders of the 3D starter scene
+assets/threejs-cena/lib/
+assets/threejs-cena/*.mov
+assets/threejs-cena/.hyperframes/

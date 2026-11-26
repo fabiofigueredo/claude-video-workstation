@@ -1,0 +1,98 @@
+# Armadilhas conhecidas (e a correção de cada uma)
+
+Todas aconteceram de verdade na montagem do ambiente de referência (Windows 11, Python 3.12, GTX 1050 Ti). Procure a mensagem de erro aqui antes de improvisar.
+
+## Instalação
+
+**O torch virou versão de CPU (`torch.cuda.is_available()` dá False depois de instalar outra coisa).**
+Algum pacote pediu `torch` e o pip baixou o do PyPI, que é só CPU. Correção:
+
+```bash
+pip install --force-reinstall --no-deps torch==2.8.0 torchvision==0.23.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cu126
+```
+
+Prevenção: todo `pip install` nesse venv usa `-c <raiz>/pin.txt`.
+
+**A rede caiu no meio do download do torch (~2,5 GB).**
+Use `--resume-retries 10` no pip (pip 25+). Em conexões muito ruins, baixe a roda com `curl -C -` (que retoma) e instale o arquivo `.whl` local com `--no-deps`.
+
+**Cutie: `netifaces` falha pedindo Microsoft Visual C++ 14.0.**
+O `netifaces` só é usado no treino. Instale os outros requisitos e depois `pip install --no-deps -e Cutie`. O `setup_ai_stack.py` já faz isso.
+
+**SAM2: erro compilando a extensão CUDA (`nvcc` ou `cl.exe` não encontrado).**
+A extensão é opcional (só pós-processa máscaras). Instale com `SAM2_BUILD_CUDA=0` e `SAM2_BUILD_ALLOW_ERRORS=1`.
+
+**BEN2: `ModuleNotFoundError: timm` (ou `cv2`, ou `wheel`).**
+O BEN2 não declara todas as dependências. Instale `timm`, `huggingface_hub` e `einops` com o pin, e depois `pip install --no-deps -e BEN2`.
+
+**`AttributeError: module 'cv2' has no attribute 'FaceDetectorYN'`, ou `imshow` não funciona.**
+O `opencv-python-headless` (puxado por algum pacote) está sombreando o build completo. Desinstale o headless e reinstale `opencv-python==5.1.0.95 --force-reinstall --no-deps`.
+
+**MediaPipe e opencv brigando.**
+O MediaPipe fixa o próprio `opencv-contrib-python`. Por isso ele fica em `venv-mediapipe`, separado do venv com torch.
+
+## Uso
+
+**`ModuleNotFoundError: sam2.build_sam` ou config do SAM2 não encontrada ao rodar um script.**
+O script foi executado de dentro da pasta raiz, e a pasta `sam2/` do repositório sombreia o pacote instalado. Rode os scripts de outra pasta.
+
+**`ValueError: GlobalHydra is already initialized` ao carregar o Cutie depois do SAM2.**
+Os dois usam Hydra. Entre um e outro, chame:
+
+```python
+from hydra.core.global_hydra import GlobalHydra
+GlobalHydra.instance().clear()
+```
+
+**Cutie não acha os pesos.**
+O `get_default_model()` procura `./weights`. Faça `os.chdir(<raiz>/Cutie)` antes de chamar e volte depois.
+
+**`cv2.imwrite` retorna False e não grava nada (sem erro).**
+O caminho tem acentos ou caracteres fora do ASCII (comum no Windows em português, como "Usuários" ou "Vídeos de ação"). Use:
+
+```python
+cv2.imencode(".jpg", img)[1].tofile(caminho)
+```
+
+O mesmo vale para `cv2.imread`: use `cv2.imdecode(np.fromfile(caminho, np.uint8), cv2.IMREAD_COLOR)`.
+
+**Falta de memória na GPU (CUDA out of memory) numa placa de 4 GB.**
+- Use o Cutie com `max_internal_size = 480`.
+- Use o Depth Anything `vits` com entrada de 392 px.
+- Chame `torch.cuda.empty_cache()` entre planos.
+- Rode um lote de cada vez.
+
+**YuNet não acha rosto no primeiro quadro.**
+O plano pode começar num detalhe (mãos, objeto). Procure nos primeiros 30 quadros e no quadro do meio antes de desistir.
+
+## ffmpeg
+
+**Imagem do iPhone lavada ou acinzentada.**
+É HLG (HDR). Converta antes da correção de cor:
+
+```
+zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p
+```
+
+Isso exige um ffmpeg com `libzimg` (build "full").
+
+**Câmera torta.**
+1. Meça o ângulo numa linha que deveria ser horizontal (borda de mesa, prateleira).
+2. Gire o quadro **inteiro da fonte** com `rotate=<rad>:ow=iw:oh=ih` antes de recortar.
+3. Recorte só o zoom mínimo para esconder os cantos pretos.
+
+Girar a fonte inteira, e não o recorte, aproveita a sobra de resolução do 4K.
+
+## three.js (motion 3D)
+
+**`Failed to resolve module specifier "three"` no render, ou quadro vazio.**
+Um addon (`examples/jsm`) importa `three` pelo nome, e a página não tem importmap. Use o importmap de `assets/threejs-cena/index.html` (`"three"` e `"three/addons/"` apontando para `./lib/three/`) e rode `copiar_three.py` para trazer o addon.
+
+**`three.module.min.js` não existe.**
+A partir da r18x o build vem dividido em `three.module.js` + `three.core.js`, sem versão minificada. Copie os dois; o `copiar_three.py` já faz isso.
+
+**Animação pula, repete ou sai diferente a cada render.**
+A cena está usando `requestAnimationFrame`, `THREE.Clock`, `performance.now()` ou `Math.random()`. O HyperFrames renderiza quadros fora de ordem e em paralelo, então cada quadro tem que ser função só do tempo `t` do evento `hf-seek`. Para partículas, gere as posições uma vez com um gerador com semente (mulberry32) e calcule o estado em `t`.
+
+**Quadros pretos ou transparentes demais.**
+Crie o `WebGLRenderer` com `preserveDrawingBuffer: true` e `alpha: true`, e chame `renderer.render()` dentro do `renderAt(t)`. Se usar bloom, um único pixel NaN escurece o quadro inteiro: limite valores que podem dividir por zero.

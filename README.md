@@ -1,0 +1,326 @@
+# Claude Video Workstation
+
+**A [Claude Code](https://claude.com/claude-code) skill that turns your computer into an AI-assisted video editing workstation — tailored to the video you are about to make.**
+
+**Uma skill do [Claude Code](https://claude.com/claude-code) que transforma seu computador numa estação de edição de vídeo assistida por IA, sob medida para o vídeo que você vai fazer.**
+
+[English](#english) · [Português](#português)
+
+> Community project. Not affiliated with or endorsed by Anthropic. "Claude" is a trademark of Anthropic.
+> Projeto da comunidade, sem vínculo nem endosso da Anthropic. "Claude" é marca registrada da Anthropic.
+
+---
+
+## English
+
+### What it is
+
+Claude Video Workstation is a **skill**: a package of instructions and scripts that Claude Code loads when you ask for it. You ask in plain language ("I'm starting a new video project, set up my environment"), and Claude then:
+
+- interviews you about the project;
+- installs exactly the tools that video needs;
+- explains each tool while it installs;
+- tests everything;
+- hands you an organized project folder with a usage guide.
+
+After that, you edit by talking to Claude: "cut the long pauses", "make it vertical following the face", "add big animated captions", "blur the background of the wide shots".
+
+### What it is for
+
+- **Starting a new video project** of any kind: YouTube, Reels/TikTok/Shorts, corporate or ad, class or tutorial, event, interview, testimonial.
+- **Setting up a new machine** for AI-assisted editing without hunting for tools, CUDA versions and model weights.
+- **Adding capabilities later.** Run it again and it installs only what is missing, e.g. AI effects on a project that started with cuts only.
+- **Adding 3D motion** to any video — openers, logo stings, product shots — without leaving the editing chat.
+- **Learning the toolset.** Every component is introduced with what it does in *your* project and how to ask for it.
+
+### How it works
+
+1. **Project conversation.** Two short rounds of multiple-choice questions:
+   - video type;
+   - where it will be shown (16:9, 9:16, big screen);
+   - raw footage (one camera, multicam, screen recording);
+   - graphics and motion (animated text, captions, 3D motion);
+   - speech and image (speech-based cuts, AI effects, vertical reframing);
+   - project name, folders, music and style.
+2. **Install plan.** Your answers become a plan with only the needed components, what each one is for in your project and the download size. You approve it, remove items or add them.
+3. **Diagnosis.** Checks Python 3.12, git, ffmpeg (with `libx264`/`zscale`), Node, the NVIDIA GPU and **free disk space against the plan**. It stops before a download that would not fit.
+4. **Guided installation.** Before each component, Claude explains what it is and how you will use it. The installer:
+   - picks the right PyTorch CUDA build for your GPU;
+   - locks versions so later installs cannot silently swap CUDA for CPU;
+   - resumes interrupted downloads;
+   - is safe to re-run.
+5. **Smoke test.** Every model runs a real inference on your GPU (or CPU). You see what works.
+6. **Project folder.** `Brutos/` (raw), `Graficos/`, `work/`, `Entregas/` (deliveries), plus:
+   - `CLAUDE.md`, the project brief and environment paths, so every future Claude session starts informed;
+   - `COMO-USAR.md`, your guide with example requests rewritten for your video type and installed tools.
+
+### What it is made of
+
+| Component | What it does for your video | GPU | Approx. download |
+|---|---|---|---|
+| [ffmpeg](https://ffmpeg.org) + [ffmpeg skill](https://github.com/MastroMimmo/ffmpeg-skill) | Cuts, formats, color, HDR→SDR, straightening, audio mix, export. Always installed. | no | ~200 MB |
+| [HyperFrames](https://github.com/heygen-com/hyperframes) (plugin) | Animated titles, name tags, captions, text cards rendered from HTML. | no | ~200 MB |
+| [three.js](https://github.com/mrdoob/three.js) | **3D motion** inside HyperFrames: logos and text in relief, spinning products, particles, camera fly-throughs, rendered with a transparent background. | WebGL (any GPU) | ~5 MB |
+| [PyTorch](https://pytorch.org) | Engine for the AI models; CUDA build chosen per GPU. | — | ~2.8 GB |
+| [WhisperX](https://github.com/m-bain/whisperX) | Speech-to-text with word timestamps: captions, cutting pauses, finding the best lines. | optional | ~3.5 GB |
+| [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) | Fast face detection: framing checks and the seed for person cutouts. | no | <1 MB |
+| [SAM 2.1](https://github.com/facebookresearch/sam2) | Cuts out a person or object from a click or a detected face. | recommended | ~320 MB |
+| [Cutie](https://github.com/hkchengrex/Cutie) | Tracks that cutout through the whole shot, frame by frame, without flicker. | recommended | ~180 MB |
+| [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) | Per-pixel depth: realistic background blur, darkening only the background. | recommended | ~100 MB |
+| [BEN2](https://github.com/PramaLLC/BEN2) | High-precision background removal for photos and thumbnails. | recommended | ~1.1 GB |
+| [MediaPipe](https://github.com/google-ai-edge/mediapipe) | Face landmarks: reframe 16:9 into 9:16 following whoever is speaking. | no | ~5 MB |
+
+The combination YuNet → SAM 2.1 → Cutie → Depth Anything is what makes effects like *text passing behind the person* and *lens-like background blur* possible.
+
+#### Repository layout
+
+```
+SKILL.md                     the playbook Claude follows (Portuguese)
+scripts/check_env.py         read-only diagnosis, incl. disk space vs. plan
+scripts/setup_ai_stack.py    installs the chosen AI components; re-runnable, --dry-run
+scripts/smoke_test.py        real inference test of each component
+references/necessidades.md   maps interview answers to components
+references/componentes.md    plain-language guide to each component, with example requests
+references/armadilhas.md     known errors and their fixes (Windows/CUDA/OpenCV/Hydra…)
+assets/CLAUDE.projeto.md     template: project brief + environment for Claude
+assets/COMO-USAR.md          template: usage guide for the user
+assets/threejs-cena/         tested HyperFrames + three.js starter scene (importmap, addons,
+                             seek-driven frames, transparent background) and copiar_three.py
+```
+
+### Requirements
+
+- Claude Code (CLI, desktop app or IDE extension).
+- Windows 10/11, Linux or macOS.
+- Disk space depends on the plan: **under 2 GB** for cuts, text and 3D motion, **up to ~20 GB** with every AI component.
+- An NVIDIA GPU with 4 GB+ is recommended for AI effects on video. Cuts, text, captions and vertical reframing work without one. Pascal cards (GTX 10xx) are supported via the CUDA 12.6 build.
+
+### Installation
+
+Clone the repository into your Claude Code skills folder:
+
+```bash
+# macOS / Linux
+git clone https://github.com/fabiofigueredo/claude-video-workstation ~/.claude/skills/claude-video-workstation
+```
+
+```powershell
+# Windows (PowerShell)
+git clone https://github.com/fabiofigueredo/claude-video-workstation "$env:USERPROFILE\.claude\skills\claude-video-workstation"
+```
+
+Then open a **new** Claude Code session so the skill is loaded.
+
+### Usage
+
+Ask Claude in your own words, for example:
+
+> I'm starting a new video project, set up my editing environment.
+
+> Prepare this machine for editing Reels with animated captions.
+
+> Run the Claude Video Workstation again and add the AI background blur.
+
+Claude will ask its questions, show the plan and wait for your OK before installing anything. When it finishes, open a new session **inside the project folder** and start editing:
+
+- "transcribe the raw footage and show me the best 30 seconds"
+- "reframe to 9:16 following the face"
+- "big animated captions, one highlighted word at a time"
+- "blur the background of the wide shots"
+- "make a 5-second opener with our logo in 3D metal, spinning as the camera pushes in"
+- "export a Reels version under 90 seconds"
+
+#### Using the scripts without Claude
+
+They only need Python's standard library:
+
+```bash
+python scripts/check_env.py --root D:/AI --need-gb 8
+py -3.12 scripts/setup_ai_stack.py --root D:/AI --only whisperx,yunet,mediapipe --dry-run
+py -3.12 scripts/setup_ai_stack.py --root D:/AI --only whisperx,yunet,mediapipe
+D:/AI/venv-video/Scripts/python scripts/smoke_test.py --root D:/AI --only torch,whisperx,yunet
+```
+
+The components are `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `opencv`, `yunet`, `mediapipe` and `threejs` (installed with npm). Base dependencies (`torch`, `opencv`) are added automatically when needed.
+
+### Good to know
+
+- **Pick an AI folder without accents or spaces** (e.g. `D:/AI`). Some libraries fail silently on such paths.
+- **Two Python environments** are created: `venv-video` (PyTorch stack) and `venv-mediapipe`, because MediaPipe pins its own OpenCV.
+- **Versions are recorded** in `<root>/stack.json` and locked in `<root>/pin.txt`.
+- **Troubleshooting:** every error hit while building this skill, with its fix, is in [`references/armadilhas.md`](references/armadilhas.md).
+
+### Origin
+
+This skill was extracted from a real project: a multi-camera interview documentary edited end to end with Claude Code. That edit included:
+
+- syncing six cameras;
+- converting iPhone HDR;
+- straightening tilted shots;
+- animated cards and name tags;
+- depth-based background blur;
+- text behind people.
+
+The toolset and every pitfall documented here came from that work.
+
+### Credits and licenses
+
+This repository contains only instructions and installer scripts, under the [MIT License](LICENSE). It downloads third-party software and model weights, each under its own license, so review them before commercial use: [SAM 2](https://github.com/facebookresearch/sam2/blob/main/LICENSE), [Cutie](https://github.com/hkchengrex/Cutie/blob/main/LICENSE), [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) (the *Small* model is Apache-2.0; larger ones are non-commercial), [BEN2](https://github.com/PramaLLC/BEN2), [WhisperX](https://github.com/m-bain/whisperX/blob/main/LICENSE), [MediaPipe](https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE), [OpenCV Zoo](https://github.com/opencv/opencv_zoo), [HyperFrames](https://github.com/heygen-com/hyperframes), [three.js](https://github.com/mrdoob/three.js/blob/dev/LICENSE) (MIT), [ffmpeg-skill](https://github.com/MastroMimmo/ffmpeg-skill), [FFmpeg](https://ffmpeg.org/legal.html).
+
+---
+
+## Português
+
+### O que é
+
+O Claude Video Workstation é uma **skill**: um pacote de instruções e scripts que o Claude Code carrega quando você pede. Você pede em linguagem natural ("vou começar um projeto de vídeo novo, prepara o ambiente"), e o Claude então:
+
+- conversa com você sobre o projeto;
+- instala exatamente as ferramentas de que aquele vídeo precisa;
+- explica cada ferramenta enquanto instala;
+- testa tudo;
+- entrega uma pasta de projeto organizada, com um guia de uso.
+
+Depois disso, você edita conversando com o Claude: "corta as pausas longas", "deixa vertical seguindo o rosto", "põe legendas animadas grandes", "desfoca o fundo dos planos abertos".
+
+### Para que serve
+
+- **Começar um projeto de vídeo novo** de qualquer tipo: YouTube, Reels/TikTok/Shorts, institucional ou publicidade, aula ou tutorial, evento, entrevista, depoimento.
+- **Preparar uma máquina nova** para edição assistida, sem caçar ferramentas, versões de CUDA e pesos de modelos.
+- **Adicionar recursos depois.** Rode de novo e ela instala só o que falta, por exemplo efeitos de IA num projeto que começou só com cortes.
+- **Pôr motion 3D** em qualquer vídeo (aberturas, vinhetas de logo, produto em 3D) sem sair da conversa de edição.
+- **Aprender o conjunto de ferramentas.** Cada componente é apresentado com o que faz no *seu* projeto e como pedir.
+
+### Como funciona
+
+1. **Conversa sobre o projeto.** Duas rodadas curtas de perguntas com opções:
+   - tipo de vídeo;
+   - onde vai passar (16:9, 9:16, telão);
+   - material bruto (uma câmera, várias, gravação de tela);
+   - grafismo e motion (textos animados, legendas, motion 3D);
+   - fala e imagem (cortes pela fala, efeitos com IA, vertical seguindo o rosto);
+   - nome, pastas, trilha e estilo.
+2. **Plano de instalação.** As respostas viram um plano só com o necessário, dizendo para que serve cada item no seu projeto e quanto ocupa. Você aprova, tira ou acrescenta itens.
+3. **Diagnóstico.** Confere Python 3.12, git, ffmpeg (com `libx264`/`zscale`), Node, a GPU NVIDIA e **o espaço livre comparado ao plano**. Ele para antes de um download que não caberia.
+4. **Instalação explicada.** Antes de cada componente, o Claude explica o que é e como você vai usá-lo. O instalador:
+   - escolhe o build do PyTorch certo para a sua GPU;
+   - trava as versões, para que instalações futuras não troquem CUDA por CPU sem avisar;
+   - retoma downloads interrompidos;
+   - pode ser rodado de novo sem problema.
+5. **Teste.** Cada modelo faz uma inferência real na GPU (ou CPU), e você vê o que funciona.
+6. **Pasta do projeto.** `Brutos/`, `Graficos/`, `work/`, `Entregas/`, mais:
+   - `CLAUDE.md`, com o briefing e os caminhos do ambiente, para toda sessão futura começar informada;
+   - `COMO-USAR.md`, o seu guia, com pedidos de exemplo reescritos para o seu tipo de vídeo e as ferramentas instaladas.
+
+### Do que é composta
+
+| Componente | O que faz pelo seu vídeo | GPU | Download aprox. |
+|---|---|---|---|
+| [ffmpeg](https://ffmpeg.org) + [skill ffmpeg](https://github.com/MastroMimmo/ffmpeg-skill) | Cortes, formatos, cor, HDR→SDR, endireitar câmera, mixagem, exportação. Sempre instalado. | não | ~200 MB |
+| [HyperFrames](https://github.com/heygen-com/hyperframes) (plugin) | Títulos, nomes, legendas e cartões animados feitos em HTML. | não | ~200 MB |
+| [three.js](https://github.com/mrdoob/three.js) | **Motion 3D** dentro do HyperFrames: logo e texto em relevo, produto girando, partículas, câmera voando, com fundo transparente. | WebGL (qualquer GPU) | ~5 MB |
+| [PyTorch](https://pytorch.org) | Motor dos modelos de IA; build CUDA escolhido pela GPU. | — | ~2,8 GB |
+| [WhisperX](https://github.com/m-bain/whisperX) | Transcrição com tempo por palavra: legendas, cortar pausas, achar as melhores falas. | opcional | ~3,5 GB |
+| [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) | Detector de rostos rápido: confere enquadramento e dá o ponto de partida dos recortes. | não | <1 MB |
+| [SAM 2.1](https://github.com/facebookresearch/sam2) | Recorta uma pessoa ou objeto a partir de um clique ou do rosto detectado. | recomendada | ~320 MB |
+| [Cutie](https://github.com/hkchengrex/Cutie) | Segue o recorte pelo plano inteiro, quadro a quadro, sem tremer. | recomendada | ~180 MB |
+| [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) | Profundidade por pixel: desfoque de fundo realista, escurecer só o fundo. | recomendada | ~100 MB |
+| [BEN2](https://github.com/PramaLLC/BEN2) | Recorte de fundo de alta precisão em fotos e miniaturas. | recomendada | ~1,1 GB |
+| [MediaPipe](https://github.com/google-ai-edge/mediapipe) | Pontos do rosto: reenquadrar 16:9 em 9:16 seguindo quem fala. | não | ~5 MB |
+
+A combinação YuNet → SAM 2.1 → Cutie → Depth Anything é o que permite efeitos como *texto passando atrás da pessoa* e *desfoque de fundo de lente*.
+
+#### Estrutura do repositório
+
+```
+SKILL.md                     o roteiro que o Claude segue
+scripts/check_env.py         diagnóstico (só lê), incluindo espaço em disco x plano
+scripts/setup_ai_stack.py    instala os componentes de IA escolhidos; pode rodar de novo, tem --dry-run
+scripts/smoke_test.py        teste real de cada componente
+references/necessidades.md   das respostas da conversa aos componentes
+references/componentes.md    guia didático de cada componente, com pedidos de exemplo
+references/armadilhas.md     erros conhecidos e correções (Windows/CUDA/OpenCV/Hydra…)
+assets/CLAUDE.projeto.md     modelo: briefing + ambiente, para o Claude
+assets/COMO-USAR.md          modelo: guia de uso, para o usuário
+assets/threejs-cena/         cena inicial testada de HyperFrames + three.js (importmap, addons,
+                             quadros guiados pelo tempo, fundo transparente) e copiar_three.py
+```
+
+### Requisitos
+
+- Claude Code (CLI, app desktop ou extensão de IDE).
+- Windows 10/11, Linux ou macOS.
+- O espaço depende do plano: **menos de 2 GB** para cortes, textos e motion 3D, **até ~20 GB** com todos os componentes de IA.
+- GPU NVIDIA com 4 GB ou mais, recomendada para efeitos de IA em vídeo. Cortes, textos, legendas e reenquadramento vertical funcionam sem ela. Placas Pascal (GTX 10xx) são suportadas pelo build CUDA 12.6.
+
+### Instalação
+
+Clone o repositório na pasta de skills do Claude Code:
+
+```bash
+# macOS / Linux
+git clone https://github.com/fabiofigueredo/claude-video-workstation ~/.claude/skills/claude-video-workstation
+```
+
+```powershell
+# Windows (PowerShell)
+git clone https://github.com/fabiofigueredo/claude-video-workstation "$env:USERPROFILE\.claude\skills\claude-video-workstation"
+```
+
+Depois abra uma sessão **nova** do Claude Code, para a skill ser carregada.
+
+### Como usar
+
+Peça ao Claude com suas palavras, por exemplo:
+
+> Vou começar um projeto de vídeo novo, prepara o ambiente de edição.
+
+> Prepara esta máquina para editar Reels com legendas animadas.
+
+> Roda o Claude Video Workstation de novo e acrescenta o desfoque de fundo com IA.
+
+O Claude faz as perguntas, mostra o plano e espera o seu OK antes de instalar qualquer coisa. No fim, abra uma sessão nova **dentro da pasta do projeto** e comece a editar:
+
+- "transcreve o bruto e me mostra os melhores 30 segundos"
+- "reenquadra para 9:16 seguindo o rosto"
+- "legendas animadas grandes, uma palavra destacada por vez"
+- "desfoca o fundo dos planos abertos"
+- "faz uma abertura de 5 s com o logo em 3D metálico girando e a câmera se aproximando"
+- "exporta uma versão para Reels com menos de 90 segundos"
+
+#### Usando os scripts sem o Claude
+
+Eles só usam a biblioteca padrão do Python:
+
+```bash
+python scripts/check_env.py --root D:/IA --need-gb 8
+py -3.12 scripts/setup_ai_stack.py --root D:/IA --only whisperx,yunet,mediapipe --dry-run
+py -3.12 scripts/setup_ai_stack.py --root D:/IA --only whisperx,yunet,mediapipe
+D:/IA/venv-video/Scripts/python scripts/smoke_test.py --root D:/IA --only torch,whisperx,yunet
+```
+
+Os componentes são `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `opencv`, `yunet`, `mediapipe` e `threejs` (instalado via npm). As bases (`torch`, `opencv`) entram automaticamente quando necessárias.
+
+### Bom saber
+
+- **Escolha uma pasta de IA sem acentos nem espaços** (ex.: `D:/IA`). Algumas bibliotecas falham em silêncio nesses caminhos.
+- **São criados dois ambientes Python:** `venv-video` (pilha PyTorch) e `venv-mediapipe`, porque o MediaPipe fixa o próprio OpenCV.
+- **As versões ficam registradas** em `<raiz>/stack.json` e travadas em `<raiz>/pin.txt`.
+- **Problemas:** todos os erros encontrados na construção desta skill, com a correção, estão em [`references/armadilhas.md`](references/armadilhas.md).
+
+### Origem
+
+Esta skill nasceu de um projeto real: um documentário de entrevistas com várias câmeras, editado do início ao fim com o Claude Code. A edição incluiu:
+
+- sincronizar seis câmeras;
+- converter o HDR do iPhone;
+- endireitar planos tortos;
+- cartões e nomes animados;
+- desfoque de fundo por profundidade;
+- texto atrás das pessoas.
+
+As ferramentas e cada armadilha documentada aqui vieram desse trabalho.
+
+### Créditos e licenças
+
+Este repositório contém só instruções e scripts de instalação, sob a [Licença MIT](LICENSE). Ele baixa softwares e pesos de modelos de terceiros, cada um com a própria licença, então confira antes de uso comercial: [SAM 2](https://github.com/facebookresearch/sam2/blob/main/LICENSE), [Cutie](https://github.com/hkchengrex/Cutie/blob/main/LICENSE), [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) (o modelo *Small* é Apache-2.0; os maiores são não comerciais), [BEN2](https://github.com/PramaLLC/BEN2), [WhisperX](https://github.com/m-bain/whisperX/blob/main/LICENSE), [MediaPipe](https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE), [OpenCV Zoo](https://github.com/opencv/opencv_zoo), [HyperFrames](https://github.com/heygen-com/hyperframes), [three.js](https://github.com/mrdoob/three.js/blob/dev/LICENSE) (MIT), [ffmpeg-skill](https://github.com/MastroMimmo/ffmpeg-skill), [FFmpeg](https://ffmpeg.org/legal.html).
