@@ -46,6 +46,8 @@ Antes de instalar qualquer coisa, entenda o que o usuário vai produzir. As resp
 - **Material bruto:** uma câmera, várias câmeras (talvez com áudio separado), gravação de tela, ainda não gravado.
 - **Pasta do projeto.** Sugira `<disco de dados>/Videos/<nome do projeto>`. Se os brutos já existirem, peça o caminho.
 - **Pasta raiz para as ferramentas de IA:** só se o plano tiver IA. Diga quantos GB o plano precisa (a soma da tabela de tamanhos em `references/necessidades.md`) e sugira um disco com folga e caminho sem acentos nem espaços, como `D:/IA`. O motivo está em `references/armadilhas.md`.
+- **Quais efeitos com IA:** só se marcou "efeitos com IA". Pergunte quais de fato (múltipla escolha): recorte da pessoa e texto atrás dela; desfoque de fundo realista; recorte em fotos e miniaturas. Cada um puxa componentes diferentes, e o que ficar de fora pode ser instalado depois em poucos minutos.
+- **Idioma da fala:** só se o plano tiver WhisperX. O modelo de alinhamento do idioma é baixado na instalação (padrão: português).
 - **Trilha musical:** sim, não ou ainda não sei. Se for sim, crie a pasta `Musica/` e registre no briefing.
 - **Estilo ou referência:** cores, fonte, um vídeo de exemplo. É opcional e vai para o briefing.
 
@@ -98,11 +100,17 @@ claude plugin install hyperframes@hyperframes
 **3c. Ferramentas de IA e motion 3D.** Só se o plano tiver alguma. Use o Python 3.12 (`py -3.12` no Windows):
 
 ```bash
-py -3.12 scripts/setup_ai_stack.py --root <raiz> --only <lista do plano> --dry-run   # mostre o plano
-py -3.12 scripts/setup_ai_stack.py --root <raiz> --only <lista do plano>             # em segundo plano
+py -3.12 scripts/setup_ai_stack.py --root <raiz> --only <lista do plano> --lang <idioma> --dry-run   # mostre o plano
+py -3.12 scripts/setup_ai_stack.py --root <raiz> --only <lista do plano> --lang <idioma>             # em segundo plano
 ```
 
-- **Componentes:** `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `opencv`, `yunet`, `mediapipe`, `threejs`. O `torch` é a base dos modelos de IA e vem primeiro, e o `opencv` entra sempre que houver `yunet`, `sam2`, `cutie`, `depth` ou `ben2`. O script inclui essas bases sozinho e avisa.
+- **Componentes:** `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `opencv`, `yunet`, `mediapipe`, `threejs`. O `torch` entra quando houver `whisperx`, `sam2`, `cutie`, `depth` ou `ben2`; o `opencv` entra quando houver `yunet`, `sam2`, `cutie`, `depth` ou `ben2`. O script inclui essas bases sozinho e avisa. O plano leve (vertical seguindo o rosto: `yunet`, `mediapipe`) não baixa o torch.
+- **Velocidade:** o tempo é quase todo download (o torch CUDA tem 2,9 GB). Diga ao usuário uma estimativa a partir do total do plano e da internet dele (a 5 MB/s, 1 GB leva ~3,5 min). O script:
+  - instala com o uv (vários pacotes em paralelo), refazendo com o pip qualquer passo em que o uv falhe;
+  - baixa os pesos dos modelos desde o início, em paralelo com os pacotes;
+  - compila o SAM2 sem baixar um segundo torch;
+  - baixa já o modelo de fala do WhisperX (`--whisper-model`, padrão `medium`) e o de alinhamento do idioma (`--lang`), para a primeira transcrição não esperar.
+- **Reaproveitar downloads:** pacotes ficam em `<raiz>/cache` e pesos em `<raiz>/downloads`. Para outra máquina, copie essas duas pastas para a nova raiz antes de rodar o script; quase nada vem da internet.
 - **three.js:** vai para `<raiz>/motion/node_modules/three` via npm e não usa Python nem CUDA. Ele roda no WebGL do navegador que o HyperFrames usa para renderizar.
 - **Mensagens do script:** antes de cada passo, o script imprime uma linha dizendo para que o componente serve. Use-a como deixa para a explicação.
 - **Build do PyTorch:** o script escolhe pela GPU. Compute capability < 7.0 (GTX 10xx) usa `cu126`, porque o `cu128` não a suporta mais. GPUs mais novas usam `cu128`; sem GPU, `cpu`. Para forçar, use `--cuda`.
@@ -159,7 +167,7 @@ Crie a estrutura conforme o material bruto informado:
   - fundo transparente, para sobrepor ao vídeo.
 
   Depois de escrever a cena, rode `python copiar_three.py --root <raiz>` na pasta dela. O script copia o three.js e os addons que a cena importa (`GLTFLoader`, `TextGeometry`, `FontLoader`, `RoundedBoxGeometry`…), e com isso o render não depende de internet e a versão não muda no meio do projeto. Ele precisa ser rodado de novo quando a cena passar a importar outro addon.
-- **Preenchimento:** troque todos os marcadores `{{...}}` dos dois modelos.
+- **Preenchimento:** troque todos os marcadores `{{...}}` dos dois modelos. `{{SKILL_DIR}}` é a pasta desta skill (normalmente `~/.claude/skills/claude-video-workstation`), com o caminho completo.
 
 ## 6. Fechamento
 
@@ -171,4 +179,4 @@ Resuma para o usuário, em linguagem simples:
 - os três primeiros pedidos que ele pode fazer, adaptados ao projeto. Exemplo para um Reels: "transcreve o bruto e me mostra os melhores 30 segundos", "reenquadra para 9:16 seguindo o rosto", "coloca legendas animadas grandes". Exemplo para um institucional com motion 3D: "faz uma abertura com o logo em 3D girando e a câmera se aproximando";
 - abrir uma sessão nova do Claude Code **dentro da pasta do projeto**, para carregar o plugin, a skill e o `CLAUDE.md`.
 
-Se o usuário quiser instalar mais coisas depois, por exemplo efeitos de IA num projeto que começou só com cortes, esta mesma skill resolve. Rode de novo com `--only` só do que falta.
+Se o usuário quiser instalar mais coisas depois, por exemplo efeitos de IA num projeto que começou só com cortes, esta mesma skill resolve. Rode de novo com `--only` só do que falta. O comando também fica no `CLAUDE.md` do projeto, para o Claude instalar sozinho quando um pedido precisar de um componente que não está lá.

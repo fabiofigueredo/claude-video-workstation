@@ -158,6 +158,14 @@ The components are `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `openc
 - **Pick an AI folder without accents or spaces** (e.g. `D:/AI`). Some libraries fail silently on such paths.
 - **Two Python environments** are created: `venv-video` (PyTorch stack) and `venv-mediapipe`, because MediaPipe pins its own OpenCV.
 - **Versions are recorded** in `<root>/stack.json` and locked in `<root>/pin.txt`.
+- **Install time is mostly download** (the CUDA build of PyTorch alone is 2.9 GB). To keep it short, the installer:
+  - uses [uv](https://github.com/astral-sh/uv) for parallel package downloads, falling back to pip;
+  - downloads model weights in the background while packages install, over several connections per file ([aria2](https://aria2.github.io) if present);
+  - builds SAM2 without fetching a second PyTorch;
+  - skips PyTorch for light plans (vertical reframing);
+  - prefetches the WhisperX speech model and alignment model for the project's language.
+- **Reuse downloads:** packages are cached in `<root>/cache` and weights in `<root>/downloads`. Reinstalling, or copying both folders to a new machine's root, needs almost no internet.
+- **Install only what you need now.** Anything left out can be added later with one command, in minutes.
 - **Troubleshooting:** every error hit while building this skill, with its fix, is in [`references/armadilhas.md`](references/armadilhas.md).
 
 ### Origin
@@ -317,6 +325,14 @@ Os componentes são `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `open
 - **Escolha uma pasta de IA sem acentos nem espaços** (ex.: `D:/IA`). Algumas bibliotecas falham em silêncio nesses caminhos.
 - **São criados dois ambientes Python:** `venv-video` (pilha PyTorch) e `venv-mediapipe`, porque o MediaPipe fixa o próprio OpenCV.
 - **As versões ficam registradas** em `<raiz>/stack.json` e travadas em `<raiz>/pin.txt`.
+- **O tempo de instalação é quase todo download** (só o PyTorch com CUDA tem 2,9 GB). Para encurtar, o instalador:
+  - usa o [uv](https://github.com/astral-sh/uv), que baixa os pacotes em paralelo, com o pip de reserva;
+  - baixa os pesos dos modelos em segundo plano enquanto os pacotes instalam, com várias conexões por arquivo ([aria2](https://aria2.github.io), se estiver instalado);
+  - compila o SAM2 sem baixar um segundo PyTorch;
+  - não instala o PyTorch nos planos leves (reenquadramento vertical);
+  - já baixa o modelo de fala do WhisperX e o de alinhamento do idioma do projeto.
+- **Reaproveite os downloads:** os pacotes ficam em `<raiz>/cache` e os pesos em `<raiz>/downloads`. Reinstalar, ou copiar as duas pastas para a raiz de outra máquina, quase não usa a internet.
+- **Instale só o que vai usar agora.** O que ficou de fora entra depois com um comando, em poucos minutos.
 - **Problemas:** todos os erros encontrados na construção desta skill, com a correção, estão em [`references/armadilhas.md`](references/armadilhas.md).
 
 ### Origem

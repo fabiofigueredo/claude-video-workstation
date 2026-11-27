@@ -2,7 +2,7 @@
 
 Componentes (cada um pode ser escolhido com --only / --skip):
   torch      PyTorch + torchvision + torchaudio, build CUDA certo para a GPU (ou CPU)
-  whisperx   transcrição com tempo por palavra (WhisperX, inclui faster-whisper)
+  whisperx   transcrição com tempo por palavra (WhisperX, inclui faster-whisper) + modelo de fala do idioma
   sam2       segmentação por prompt (SAM 2.1, checkpoint base_plus)
   cutie      propagação de máscara em vídeo (Cutie, pesos base-mega)
   depth      profundidade monocular (Depth Anything V2 small)
@@ -17,14 +17,26 @@ Uso:
   python setup_ai_stack.py --root D:/IA --dry-run       # só mostra o que faria
   python setup_ai_stack.py --root D:/IA --only sam2,cutie
   python setup_ai_stack.py --root D:/IA --cuda cu126    # força o build do torch
+  python setup_ai_stack.py --root D:/IA --only whisperx --whisper-model large-v3 --lang en
+
+Para ser rápido:
+  - Os pacotes são instalados com o uv (baixa em paralelo, resolve dependências em segundos). Se o uv falhar
+    num passo, o mesmo passo é refeito com o pip. --installer pip desliga o uv.
+  - Os pesos dos modelos começam a baixar logo no início, em paralelo com a instalação dos pacotes, com várias
+    conexões por arquivo (aria2c se estiver instalado; senão, downloader próprio por faixas).
+  - Pacotes ficam em <root>/cache (uv e pip) e pesos em <root>/downloads. Rodar de novo, criar outro ambiente ou
+    montar outra máquina (copiando essas duas pastas) praticamente não usa a internet. --cache-dir muda o lugar.
+  - O modelo de fala do WhisperX (e o de alinhamento do idioma) é baixado na instalação, não na primeira edição.
 
 Pode ser rodado de novo: cada passo pula o que já está pronto. Ao final grava <root>/stack.json com as versões.
 Só usa a biblioteca padrão do Python, então roda com qualquer Python 3.10+.
 """
-import argparse, json, os, platform, shutil, subprocess, sys, urllib.request
+import argparse, json, os, platform, shutil, subprocess, sys, tempfile, threading, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 WIN = platform.system() == "Windows"
+UA = {"User-Agent": "claude-video-workstation"}
 TORCH = {"torch": "2.8.0", "torchvision": "0.23.0", "torchaudio": "2.8.0"}
 REPOS = {
     "whisperx": "https://github.com/m-bain/whisperX.git",
@@ -73,6 +85,84 @@ DESC = {
 }
 NEEDS_TORCH = {"whisperx", "sam2", "cutie", "depth", "ben2"}
 NEEDS_OPENCV = {"sam2", "cutie", "depth", "ben2", "yunet"}
+SEGMENT_MIN = 32 << 20          # files above this are split into ranges and fetched over several connections
+LOCK = threading.Lock()
+
+def say(msg):
+    with LOCK:
+        print(msg, flush=True)
+
+# ---------- downloads (run in background threads while the packages install) ----------
+def _get(url, dst, start=0, end=None):
+    """Append bytes [start+len(dst), end] of url to dst, resuming after dropped connections."""
+    want = None if end is None else end - start + 1
+    for attempt in range(10):
+        have = dst.stat().st_size if dst.exists() else 0
+        if want is not None and have >= want:
+            return
+        rng = f"bytes={start + have}-" + ("" if end is None else str(end))
+        req = urllib.request.Request(url, headers={**UA, "Range": rng})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                if have and r.status != 206:      # server ignored the range: start this piece over
+                    have = 0
+                with open(dst, "ab" if have else "wb") as f:
+                    shutil.copyfileobj(r, f, 1 << 20)
+            if want is None:
+                return
+        except Exception as ex:                   # noqa: BLE001 - network errors of any kind are retried
+            say(f"    {dst.name}: tentativa {attempt + 1} falhou ({ex}); retomando")
+            time.sleep(min(30, 2 ** attempt))
+    if want is not None and (not dst.exists() or dst.stat().st_size < want):
+        raise RuntimeError(f"não consegui baixar {url}")
+
+def _size(url):
+    """Total size if the server accepts byte ranges, else None."""
+    try:
+        req = urllib.request.Request(url, headers={**UA, "Range": "bytes=0-0"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            if r.status == 206 and "/" in (r.headers.get("Content-Range") or ""):
+                return int(r.headers["Content-Range"].rsplit("/", 1)[1])
+    except Exception:                             # noqa: BLE001 - fall back to a single stream
+        pass
+    return None
+
+def download(url, dst, conns):
+    if dst.exists() and dst.stat().st_size > 1000:
+        return "já estava baixado"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    t = time.time()
+    aria = shutil.which("aria2c")
+    if aria:
+        r = subprocess.run([aria, "-q", "-c", "-x", str(conns), "-s", str(conns), "-k", "4M", "--max-tries=10",
+                            "--retry-wait=3", "-d", str(dst.parent), "-o", dst.name, url])
+        if r.returncode:
+            raise RuntimeError(f"aria2c falhou ({r.returncode}) em {url}")
+    else:
+        total = _size(url)
+        if total and total > SEGMENT_MIN and conns > 1:
+            step = -(-total // conns)
+            parts = [(dst.with_name(f"{dst.name}.part{i}"), i * step, min(total, (i + 1) * step) - 1)
+                     for i in range(conns) if i * step < total]
+            with ThreadPoolExecutor(len(parts)) as ex:
+                list(ex.map(lambda p: _get(url, *p), parts))
+            tmp = dst.with_name(dst.name + ".part")
+            with open(tmp, "wb") as out:
+                for p, _, _ in parts:
+                    with open(p, "rb") as f:
+                        shutil.copyfileobj(f, out, 1 << 22)
+            if tmp.stat().st_size != total:
+                raise RuntimeError(f"{dst.name}: tamanho errado depois de juntar as partes")
+            tmp.replace(dst)
+            for p, _, _ in parts:
+                p.unlink()
+        else:
+            tmp = dst.with_name(dst.name + ".part")
+            _get(url, tmp)
+            tmp.replace(dst)
+    mb = dst.stat().st_size / 2**20
+    dt = max(0.1, time.time() - t)
+    return f"{mb:.0f} MB em {dt:.0f}s ({mb / dt:.1f} MB/s)"
 
 class Setup:
     def __init__(self, a):
@@ -82,56 +172,104 @@ class Setup:
         self.py = self.venv / ("Scripts/python.exe" if WIN else "bin/python")
         self.mppy = self.mpvenv / ("Scripts/python.exe" if WIN else "bin/python")
         self.pin = self.root / "pin.txt"
+        self.store = self.root / "downloads"     # one copy of every weight file; hard-linked into each repo folder
+        self.cache = Path(a.cache_dir).resolve() if a.cache_dir else self.root / "cache"
+        self.uv = None
+        self.pool = None
+        self.jobs = {}
         self.done = []
+        self.speech = None
 
     # ---------- helpers ----------
-    def run(self, cmd, cwd=None, env=None):
+    def run(self, cmd, cwd=None, env=None, check=True):
         shown = " ".join(str(c) for c in cmd)
-        print(f"  $ {shown}" + (f"   (em {cwd})" if cwd else ""), flush=True)
+        say(f"  $ {shown}" + (f"   (em {cwd})" if cwd else ""))
         if self.dry:
-            return
+            return True
         e = dict(os.environ, **(env or {}))
         r = subprocess.run([str(c) for c in cmd], cwd=cwd, env=e)
-        if r.returncode:
+        if r.returncode and check:
             sys.exit(f"falhou ({r.returncode}): {shown}")
+        return r.returncode == 0
 
-    def pip(self, *args, py=None, pin=True):
-        cmd = [py or self.py, "-m", "pip", "install", "--resume-retries", "10", *args]
-        if pin and (self.pin.exists() or self.dry):
-            cmd += ["-c", self.pin]
-        self.run(cmd)
+    def find_uv(self, py):
+        """uv on PATH, or installed (a ~15 MB wheel) into the venv being filled; it then serves both venvs."""
+        if self.a.installer == "pip":
+            return None
+        if self.uv:
+            return self.uv
+        exe = "Scripts/uv.exe" if WIN else "bin/uv"
+        found = shutil.which("uv") or next((str(v / exe) for v in (self.venv, self.mpvenv) if (v / exe).exists()), None)
+        if not found:
+            local = Path(py).parent.parent / exe
+            if Path(py).exists():
+                self.run([py, "-m", "pip", "install", "-q", "uv"], check=False)
+            if local.exists() or self.dry:
+                found = str(local)
+        self.uv = found
+        return self.uv
+
+    def pip(self, *args, py=None, pin=True, env=None):
+        """Install with uv (parallel downloads, fast resolver); if uv fails, redo the same call with pip."""
+        py = py or self.py
+        extra = ["-c", self.pin] if pin and (self.pin.exists() or self.dry) else []
+        uv = self.find_uv(py)
+        if uv:
+            if self.run([uv, "pip", "install", "--python", py, *args, *extra], env=env, check=False):
+                return
+            say("  uv falhou neste passo; repetindo com o pip")
+        self.run([py, "-m", "pip", "install", "--resume-retries", "10", *args, *extra], env=env)
 
     def clone(self, key):
         d = self.root / DIRS[key]
         if (d / ".git").exists():
-            print(f"  {d.name} já clonado")
+            say(f"  {d.name} já clonado")
             return d
         self.run(["git", "clone", "--depth", "1", REPOS[key], d])
         return d
 
-    def fetch(self, key, base=None):
+    def start_downloads(self, keys):
+        """Queue every weight file of the plan now, so they download while the packages install."""
+        todo = [(k, url, rel) for k in keys for url, rel in MODELS.get(k, [])
+                if not ((self.root / rel).exists() and (self.root / rel).stat().st_size > 1000)]
+        if not todo:
+            return
+        say(f"downloads em paralelo: {', '.join(Path(rel).name for _, _, rel in todo)}")
+        if self.dry:
+            return
+        self.store.mkdir(parents=True, exist_ok=True)
+        self.pool = ThreadPoolExecutor(max_workers=3)
+        for k, url, rel in todo:
+            name = Path(rel).name
+            def job(url=url, name=name):
+                msg = download(url, self.store / name, self.a.connections)
+                say(f"  [download] {name}: {msg}")
+            self.jobs.setdefault(k, []).append(self.pool.submit(job))
+
+    def fetch(self, key):
+        """Wait for this component's weights and put them where its code expects them."""
+        for f in self.jobs.pop(key, []):
+            try:
+                f.result()
+            except Exception as ex:               # noqa: BLE001
+                sys.exit(f"download falhou: {ex}")
         for url, rel in MODELS[key]:
-            dst = (base or self.root) / rel
+            dst = self.root / rel
             if dst.exists() and dst.stat().st_size > 1000:
-                print(f"  {dst.name} já baixado")
+                say(f"  {dst.name} pronto")
                 continue
-            print(f"  baixando {dst.name}")
             if self.dry:
+                say(f"  {dst.name} <- {url}")
                 continue
+            src = self.store / dst.name
+            if not src.exists():                  # no background job (e.g. it failed earlier): fetch it now
+                say(f"  [download] {dst.name}: {download(url, src, self.a.connections)}")
             dst.parent.mkdir(parents=True, exist_ok=True)
-            part = dst.with_suffix(dst.suffix + ".part")
-            for attempt in range(8):           # resumes after a dropped connection
-                have = part.stat().st_size if part.exists() else 0
-                req = urllib.request.Request(url, headers={"User-Agent": "claude-video-workstation", "Range": f"bytes={have}-"})
-                try:
-                    with urllib.request.urlopen(req, timeout=60) as r, open(part, "ab" if r.status == 206 else "wb") as f:
-                        shutil.copyfileobj(r, f, 1 << 20)
-                    break
-                except Exception as ex:          # noqa: BLE001 - network errors of any kind are retried
-                    print(f"    tentativa {attempt + 1} falhou: {ex}")
-            else:
-                sys.exit(f"não consegui baixar {url}")
-            part.replace(dst)
+            try:
+                os.link(src, dst)                 # same drive: no extra disk space
+            except OSError:
+                shutil.copy2(src, dst)
+            say(f"  {dst.name} pronto")
 
     # ---------- steps ----------
     def gpu(self):
@@ -144,21 +282,27 @@ class Setup:
         except Exception:                        # noqa: BLE001 - no driver / no GPU
             return None
 
+    def ensure_venv(self):
+        """The video venv; created here so light plans (opencv/yunet) do not need the 2.9 GB torch."""
+        if not self.py.exists():
+            self.run([self.a.python, "-m", "venv", self.venv])
+            self.run([self.py, "-m", "pip", "install", "-q", "--upgrade", "pip"])   # --resume-retries needs pip 25+
+
     def step_torch(self):
         g = self.gpu()
         flavor = self.a.cuda
         if flavor == "auto":
             # torch 2.8 cu128 wheels dropped Pascal (GTX 10xx, sm_61) and older; cu126 still ships them
             flavor = "cpu" if g is None else ("cu126" if g[1] < 7.0 else "cu128")
-        print(f"  GPU: {g[0] + ' (sm_' + str(g[1]).replace('.', '') + ')' if g else 'nenhuma NVIDIA'} -> torch {flavor}")
-        if not self.py.exists():
-            self.run([self.a.python, "-m", "venv", self.venv])
-            self.run([self.py, "-m", "pip", "install", "-q", "--upgrade", "pip"])
+        say(f"  GPU: {g[0] + ' (sm_' + str(g[1]).replace('.', '') + ')' if g else 'nenhuma NVIDIA'} -> torch {flavor}")
+        self.ensure_venv()
         suffix = "" if flavor == "cpu" else f"+{flavor}"
         pins = "\n".join(f"{k}=={v}{suffix}" for k, v in TORCH.items()) + "\n"
         if not self.dry:
             self.pin.write_text(pins)
-        self.pip(*[f"{k}=={v}" for k, v in TORCH.items()], "--index-url",
+        # setuptools stays in the venv so SAM2 can be built without an isolated build env
+        # (the PyTorch index has setuptools but not wheel; wheel comes from PyPI in step_sam2)
+        self.pip(*[f"{k}=={v}" for k, v in TORCH.items()], "setuptools", "--index-url",
                  f"https://download.pytorch.org/whl/{flavor}", pin=False)
 
     def step_whisperx(self):
@@ -167,9 +311,11 @@ class Setup:
 
     def step_sam2(self):
         d = self.clone("sam2")
-        # the optional CUDA extension needs nvcc + MSVC; SAM2 works without it
-        self.run([self.py, "-m", "pip", "install", "--resume-retries", "10", "-e", d, "-c", self.pin],
-                 env={"SAM2_BUILD_CUDA": "0", "SAM2_BUILD_ALLOW_ERRORS": "1"})
+        # SAM2's build needs torch; with build isolation pip/uv would download a second, CPU-only torch just to
+        # build it. Building against the venv's torch avoids that. The optional CUDA extension needs nvcc + MSVC;
+        # SAM2 works without it.
+        self.pip("setuptools", "wheel")
+        self.pip("--no-build-isolation", "-e", d, env={"SAM2_BUILD_CUDA": "0", "SAM2_BUILD_ALLOW_ERRORS": "1"})
         self.fetch("sam2")
 
     def step_cutie(self):
@@ -190,8 +336,10 @@ class Setup:
         self.fetch("ben2")
 
     def step_opencv(self):
+        self.ensure_venv()
         # several packages pull opencv-python-headless, which has no GUI and shadows the full build
         self.run([self.py, "-m", "pip", "uninstall", "-y", "opencv-python-headless", "opencv-contrib-python-headless"])
+        self.pip("numpy")                         # opencv goes in with --no-deps; numpy is its only runtime need
         self.pip("--force-reinstall", "--no-deps", f"opencv-python=={self.a.opencv}", pin=False)
 
     def step_yunet(self):
@@ -213,25 +361,56 @@ class Setup:
         dst = self.root / "motion"
         pkg = dst / "node_modules/three/package.json"
         if pkg.exists() and json.loads(pkg.read_text(encoding="utf-8")).get("version") == self.a.three:
-            print(f"  three.js {self.a.three} já instalado")
+            say(f"  three.js {self.a.three} já instalado")
             return
         if not self.dry:
             dst.mkdir(parents=True, exist_ok=True)
         self.run([npm or "npm", "install", "--prefix", dst, "--no-audit", "--no-fund", f"three@{self.a.three}"])
+
+    def speech_models(self):
+        """Download the speech model and the language's alignment model now, not on the first edit."""
+        size, lang = self.a.whisper_model, self.a.lang
+        if size == "none":
+            return
+        say(f"\n== modelos de fala — WhisperX '{size}' e alinhamento de palavras em '{lang}' "
+            "(assim a primeira transcrição já começa rápida)")
+        code = ("import sys, whisperx\n"
+                "whisperx.load_model(sys.argv[1], 'cpu', compute_type='int8', language=sys.argv[2])\n"
+                "whisperx.load_align_model(language_code=sys.argv[2], device='cpu')\n"
+                "print('  modelos de fala prontos')\n")
+        if self.dry:
+            say(f"  $ {self.py} -c <carrega whisperx {size} + alinhamento {lang}>")
+            return
+        # run outside the root: the whisperX/ clone there would shadow the installed package
+        ok = self.run([self.py, "-c", code, size, lang], cwd=tempfile.gettempdir(), check=False)
+        self.speech = {"model": size, "lang": lang, "ok": ok}
+        if not ok:
+            say("  aviso: não deu para baixar os modelos de fala agora; eles serão baixados na primeira transcrição")
 
     def manifest(self):
         if self.dry:
             return
         info = {"root": str(self.root), "python_video": str(self.py), "python_mediapipe": str(self.mppy),
                 "threejs": str(self.root / "motion/node_modules/three") if (self.root / "motion/node_modules/three").exists() else None,
-                "gpu": self.gpu(), "steps": self.done}
+                "gpu": self.gpu(), "steps": self.done, "cache": str(self.cache), "weights": str(self.store)}
+        if self.speech:
+            info["speech_models"] = self.speech
+        old = self.root / "stack.json"
+        if old.exists():                          # keep the history of earlier runs (e.g. components added later)
+            try:
+                prev = json.loads(old.read_text(encoding="utf-8"))
+                info["steps"] = [s for s in prev.get("steps", []) if s not in self.done] + self.done
+                if "speech_models" in prev and not self.speech:
+                    info["speech_models"] = prev["speech_models"]
+            except ValueError:
+                pass
         if self.py.exists():
             out = subprocess.run([str(self.py), "-m", "pip", "list", "--format=json"], capture_output=True, text=True).stdout
             want = {"torch", "torchvision", "torchaudio", "whisperx", "sam-2", "cutie", "ben2", "opencv-python", "timm",
                     "faster-whisper", "numpy", "hydra-core"}
             info["packages"] = {p["name"]: p["version"] for p in json.loads(out or "[]") if p["name"].lower() in want}
-        (self.root / "stack.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
-        print(f"\nmanifesto: {self.root / 'stack.json'}")
+        old.write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
+        say(f"\nmanifesto: {old}")
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -242,8 +421,15 @@ def main():
     p.add_argument("--opencv", default="5.1.0.95", help="versão do opencv-python")
     p.add_argument("--three", default=THREE_VERSION, help="versão do three.js")
     p.add_argument("--python", default=sys.executable, help="Python 3.12 usado para criar os venvs")
+    p.add_argument("--installer", default="auto", choices=["auto", "uv", "pip"], help="auto = uv, com o pip de reserva")
+    p.add_argument("--cache-dir", default="", help="cache de pacotes (padrão <root>/cache); copie para outra máquina")
+    p.add_argument("--connections", type=int, default=8, help="conexões por arquivo grande de pesos")
+    p.add_argument("--whisper-model", default="medium", help="modelo de fala baixado na instalação (none = não baixar)")
+    p.add_argument("--lang", default="pt", help="idioma da fala do projeto, para o modelo de alinhamento")
     p.add_argument("--dry-run", action="store_true")
     a = p.parse_args()
+    if not sys.stdout.isatty():                  # log files and pipes: keep the accents readable
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     only = [s for s in a.only.split(",") if s] or ORDER
     skip = set(s for s in a.skip.split(",") if s)
     bad = [s for s in only + list(skip) if s not in ORDER]
@@ -252,20 +438,33 @@ def main():
     s = Setup(a)
     if not s.dry:
         s.root.mkdir(parents=True, exist_ok=True)
+        s.cache.mkdir(parents=True, exist_ok=True)
+    # package caches inside the root: reinstalls and new venvs reuse them instead of downloading again
+    os.environ.setdefault("UV_CACHE_DIR", str(s.cache / "uv"))
+    os.environ.setdefault("PIP_CACHE_DIR", str(s.cache / "pip"))
+    os.environ.setdefault("UV_HTTP_TIMEOUT", "120")
     sel = [k for k in ORDER if k in only and k not in skip]
     # pull in the base pieces a choice depends on, and say why
-    if (set(sel) & (NEEDS_TORCH | {"opencv", "yunet"})) and "torch" not in sel and not s.py.exists():
-        sel.append("torch"); print("+ torch incluído: cria o ambiente Python de vídeo, base dos itens escolhidos")
+    torch_ok = s.pin.exists() and "torch" in s.pin.read_text()
+    if set(sel) & NEEDS_TORCH and "torch" not in sel and not torch_ok:
+        sel.append("torch"); say("+ torch incluído: cria o ambiente Python de vídeo, base dos itens escolhidos")
     if set(sel) & NEEDS_OPENCV and "opencv" not in sel and "opencv" not in skip:
-        sel.append("opencv"); print("+ opencv incluído: os itens escolhidos leem quadros com ele")
+        sel.append("opencv"); say("+ opencv incluído: os itens escolhidos leem quadros com ele")
     sel = [k for k in ORDER if k in sel]
-    print("plano: " + ", ".join(sel))
+    say("plano: " + ", ".join(sel))
+    say(f"instalador: {'pip' if a.installer == 'pip' else 'uv (pip de reserva)'}; cache: {s.cache}")
+    s.start_downloads(sel)
+    t0 = time.time()
     for k in sel:
-        print(f"\n== {k} — {DESC[k]}", flush=True)
+        say(f"\n== {k} — {DESC[k]}")
         getattr(s, f"step_{k}")()
         s.done.append(k)
+    if "whisperx" in sel:
+        s.speech_models()
+    if s.pool:
+        s.pool.shutdown(wait=True)
     s.manifest()
-    print("\npronto." if not s.dry else "\n(simulação: nada foi instalado)")
+    say(f"\npronto em {(time.time() - t0) / 60:.1f} min." if not s.dry else "\n(simulação: nada foi instalado)")
 
 if __name__ == "__main__":
     main()

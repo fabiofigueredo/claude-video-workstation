@@ -28,6 +28,7 @@ Antes de decisões de corte, ritmo ou texto, releia o briefing. Se algo mudar no
 
 ## Cuidados técnicos
 - Em qualquer `pip install` no venv de vídeo, use `-c {{RAIZ}}/pin.txt`. Sem isso, o torch CUDA vira CPU.
+- **Componente que falta:** se um pedido precisar de algo fora da lista instalada (por exemplo `depth` para desfoque de fundo), avise o usuário, diga o tamanho do download e, com o ok dele, rode `py -3.12 {{SKILL_DIR}}/scripts/setup_ai_stack.py --root {{RAIZ}} --only <componente>`. Depois teste com `smoke_test.py --only <componente>` e atualize a lista acima.
 - Não rode scripts de dentro de `{{RAIZ}}`, porque a pasta `sam2/` esconde o pacote.
 - Entre o SAM2 e o Cutie no mesmo processo, use `GlobalHydra.instance().clear()`.
 - Grave imagens com `cv2.imencode(...)[1].tofile(caminho)`, porque caminhos com acento fazem o `cv2.imwrite` falhar em silêncio.

@@ -11,10 +11,23 @@ Algum pacote pediu `torch` e o pip baixou o do PyPI, que é só CPU. Correção:
 pip install --force-reinstall --no-deps torch==2.8.0 torchvision==0.23.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cu126
 ```
 
-Prevenção: todo `pip install` nesse venv usa `-c <raiz>/pin.txt`.
+Prevenção: todo `pip install` (ou `uv pip install --python <venv>`) nesse venv usa `-c <raiz>/pin.txt`.
 
 **A rede caiu no meio do download do torch (~2,5 GB).**
 Use `--resume-retries 10` no pip (pip 25+). Em conexões muito ruins, baixe a roda com `curl -C -` (que retoma) e instale o arquivo `.whl` local com `--no-deps`.
+
+**A instalação está lenta.**
+Quase sempre é a internet: o torch CUDA sozinho tem 2,9 GB. O `setup_ai_stack.py` já faz o que dá para fazer:
+- instala com o uv, que baixa vários pacotes em paralelo;
+- baixa os pesos dos modelos junto com a instalação dos pacotes, com várias conexões por arquivo (aria2c, se estiver no PATH);
+- compila o SAM2 com `--no-build-isolation`. Sem isso, o pip baixa um segundo torch só para compilar;
+- só instala o torch se algum item escolhido precisar dele (YuNet, OpenCV e MediaPipe não precisam);
+- guarda pacotes em `<raiz>/cache` e pesos em `<raiz>/downloads`. Reinstalar, criar outro ambiente ou montar outra máquina copiando essas duas pastas quase não usa a internet.
+
+Mais que isso, só instalando menos: deixe os efeitos pesados para quando o projeto pedir.
+
+**`uv` falhou num passo.**
+O script repete o mesmo passo com o pip sozinho. Para usar só o pip, rode com `--installer pip`.
 
 **Cutie: `netifaces` falha pedindo Microsoft Visual C++ 14.0.**
 O `netifaces` só é usado no treino. Instale os outros requisitos e depois `pip install --no-deps -e Cutie`. O `setup_ai_stack.py` já faz isso.

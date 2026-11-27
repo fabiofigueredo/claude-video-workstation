@@ -2,6 +2,8 @@
 
 Monte o plano somando as linhas que se aplicam às respostas. Os itens repetidos entram uma vez só.
 
+**Instale só o que o projeto vai usar agora.** Cada componente de IA custa minutos de download. Se um efeito é só uma possibilidade ("talvez um desfoque"), deixe de fora e registre no `CLAUDE.md` do projeto como instalar depois. É um comando só e leva poucos minutos, porque o torch já estará lá. Na dúvida, pergunte qual dos efeitos com IA o usuário quer de fato.
+
 ## Base: entra sempre
 
 | Componente | Por quê |
@@ -17,7 +19,8 @@ Monte o plano somando as linhas que se aplicam às respostas. Os itens repetidos
 | Legendas automáticas | torch, whisperx (+ HyperFrames para animar) | O WhisperX gera o texto e os tempos. Sem HyperFrames, as legendas saem como `.srt` gravado no vídeo pelo ffmpeg. |
 | Motion 3D (logo ou texto em relevo, produto girando, partículas, câmera voando, fundos 3D) | HyperFrames + Node, threejs | Roda no WebGL do navegador do HyperFrames. Não precisa de CUDA, mas uma GPU dedicada acelera muito o render. Para modelos 3D prontos, peça arquivos `.glb`/`.gltf` para `Graficos/`. |
 | Cortes guiados pela fala (tirar pausas e erros, achar os melhores trechos) | torch, whisperx | Precisa de áudio com fala. |
-| Desfoque de fundo, recorte de pessoas, texto atrás da pessoa | torch, opencv, yunet, sam2, cutie, depth | O mais pesado. GPU NVIDIA recomendada. |
+| Recorte de pessoas no vídeo, texto atrás da pessoa | torch, opencv, yunet, sam2, cutie | Pesado. GPU NVIDIA recomendada. |
+| Desfoque de fundo realista (por profundidade), escurecer só o fundo | torch, opencv, depth | Junte com sam2 + cutie se o desfoque tiver de respeitar o contorno da pessoa. |
 | Recorte de pessoa em fotos, miniaturas, capas | torch, opencv, ben2 | Imagem parada; o BEN2 tem bordas melhores que o SAM2. |
 | Reenquadrar 16:9 para 9:16 seguindo o rosto | opencv, yunet, mediapipe | Leve, roda bem em CPU. |
 | Trilha e mixagem (ducking, volume padrão de plataforma) | — | Só ffmpeg. Sugira a pasta `Musica/`. |
@@ -43,8 +46,9 @@ Monte o plano somando as linhas que se aplicam às respostas. Os itens repetidos
 | ffmpeg, git, Node | ~200 MB | ~600 MB |
 | HyperFrames (plugin + Chrome headless no primeiro render) | ~200 MB | ~500 MB |
 | torch CUDA | ~2,8 GB | ~6 GB |
-| whisperx (+ modelos na primeira transcrição) | ~0,5 GB + ~3 GB | ~4 GB |
-| sam2 + cutie + depth | ~0,6 GB | ~0,8 GB |
+| whisperx (+ modelo de fala medium e alinhamento do idioma, baixados na instalação) | ~0,5 GB + ~2,7 GB | ~4 GB |
+| sam2 + cutie | ~0,5 GB | ~0,7 GB |
+| depth | ~0,1 GB | ~0,1 GB |
 | ben2 | ~1,1 GB | ~1,2 GB |
-| yunet + mediapipe | ~0,1 GB | ~0,4 GB |
+| yunet + mediapipe (sem torch) | ~0,1 GB + ~0,3 GB de pacotes | ~0,6 GB |
 | threejs | ~5 MB (npm) | ~21 MB |

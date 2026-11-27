@@ -98,7 +98,7 @@ Adapte os exemplos ao tipo de vídeo do usuário em vez de repetir este texto.
 - "me mostra os 3 melhores trechos de até 20 s sobre o tema X"
 - "gera legendas em português"
 
-**Precisa:** funciona em CPU (mais lento) e em GPU. Na primeira vez baixa o modelo de idioma (~3 GB).
+**Precisa:** funciona em CPU (mais lento) e em GPU. O modelo de fala (`medium`, ~1,5 GB) e o de alinhamento do idioma do projeto (~1,2 GB em português) são baixados na instalação, para a primeira transcrição já começar rápida.
 
 ---
 
