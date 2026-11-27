@@ -381,8 +381,11 @@ class Setup:
         if self.dry:
             say(f"  $ {self.py} -c <carrega whisperx {size} + alinhamento {lang}>")
             return
-        # run outside the root: the whisperX/ clone there would shadow the installed package
-        ok = self.run([self.py, "-c", code, size, lang], cwd=tempfile.gettempdir(), check=False)
+        # run outside the root (the whisperX/ clone there would shadow the installed package), from a small file
+        # so the log shows a readable command instead of the whole snippet
+        script = Path(tempfile.gettempdir()) / "cvw_modelos_fala.py"
+        script.write_text(code, encoding="utf-8")
+        ok = self.run([self.py, script, size, lang], cwd=tempfile.gettempdir(), check=False)
         self.speech = {"model": size, "lang": lang, "ok": ok}
         if not ok:
             say("  aviso: não deu para baixar os modelos de fala agora; eles serão baixados na primeira transcrição")

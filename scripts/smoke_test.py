@@ -13,6 +13,10 @@ import argparse, glob, os, sys, time, traceback
 
 def find(root, pattern):
     hits = sorted(glob.glob(os.path.join(root, "**", pattern), recursive=True))
+    # <root>/downloads keeps one copy of each weight file (hard-linked into the repo folders); the tests need the
+    # copy inside the repo, because some loaders find their code relative to the weight's folder
+    store = os.path.join(os.path.abspath(root), "downloads") + os.sep
+    hits = [h for h in hits if not os.path.abspath(h).startswith(store)] or hits
     if not hits:
         raise FileNotFoundError(f"{pattern} não encontrado em {root}")
     return hits[-1]
