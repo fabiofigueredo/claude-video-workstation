@@ -4,7 +4,7 @@
 
 **Uma skill do [Claude Code](https://claude.com/claude-code) que transforma seu computador numa estação de edição de vídeo assistida por IA, sob medida para o vídeo que você vai fazer.**
 
-[![Site](https://img.shields.io/badge/site-GitHub%20Pages-FF5A1F)](https://fabiofigueredo.github.io/claude-video-workstation/)
+[![Site](https://img.shields.io/badge/site-GitHub%20Pages-4DFFF3)](https://fabiofigueredo.github.io/claude-video-workstation/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0E0D0C)](LICENSE)
 ![Claude Code skill](https://img.shields.io/badge/Claude%20Code-skill-F2EDE6)
 ![EN / PT-BR](https://img.shields.io/badge/lang-EN%20%2F%20PT--BR-5d5750)
