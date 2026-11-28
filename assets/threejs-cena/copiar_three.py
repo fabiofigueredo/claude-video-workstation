@@ -29,6 +29,8 @@ while todo:                      # addons import other addons with relative path
     if rel in done:
         continue
     done.add(rel)
+    if rel.startswith(("/", "..")) or ".." in rel.split("/"):     # only files inside three's addons folder
+        raise SystemExit(f"addon fora da pasta do three.js: {rel}")
     s = src / "examples/jsm" / rel
     d = dest / "addons" / rel
     d.parent.mkdir(parents=True, exist_ok=True)

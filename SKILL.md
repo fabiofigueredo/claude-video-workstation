@@ -1,6 +1,6 @@
 ---
 name: claude-video-workstation
-description: Monta no computador do usuário um ambiente para edição de vídeo assistida pelo Claude, sob medida para o projeto que ele vai fazer. Primeiro conversa com o usuário sobre o vídeo (tipo, formato de entrega, material bruto, o que precisa: textos animados, legendas, motion 3D, cortes pela fala, efeitos de IA), depois instala só o necessário entre ffmpeg, HyperFrames, three.js (motion 3D), WhisperX, SAM 2.1, Cutie, Depth Anything V2, BEN2, YuNet, MediaPipe e PyTorch CUDA, explicando cada componente enquanto instala, testa tudo e entrega a pasta do projeto com um guia de uso. Use sempre que o usuário quiser preparar, configurar, montar ou reinstalar um ambiente ou projeto de edição de vídeo com o Claude, "instalar as skills de vídeo", começar um projeto de vídeo novo, ou preparar outra máquina para editar vídeo, de qualquer tipo (YouTube, Reels/TikTok, institucional, aula, evento, entrevista, publicidade), mesmo que não cite as ferramentas pelo nome.
+description: Monta no computador do usuário um ambiente para edição de vídeo assistida pelo Claude, sob medida para o projeto que ele vai fazer. Primeiro acha ou cria a pasta da estação de vídeo (reaproveitada nas próximas execuções, sem baixar tudo de novo), depois cria a pasta do projeto para o usuário colocar os arquivos e só então conversa sobre o vídeo (tipo, formato de entrega, material bruto, o que precisa: textos animados, legendas, motion 3D, cortes pela fala, efeitos de IA), e instala só o que falta entre ffmpeg, HyperFrames, three.js (motion 3D), WhisperX, SAM 2.1, Cutie, Depth Anything V2, BEN2, YuNet, MediaPipe e PyTorch CUDA, explicando cada componente enquanto instala, testa tudo e entrega a pasta do projeto com um guia de uso. Use sempre que o usuário quiser preparar, configurar, montar ou reinstalar um ambiente ou projeto de edição de vídeo com o Claude, "instalar as skills de vídeo", começar um projeto de vídeo novo, ou preparar outra máquina para editar vídeo, de qualquer tipo (YouTube, Reels/TikTok, institucional, aula, evento, entrevista, publicidade), mesmo que não cite as ferramentas pelo nome.
 ---
 
 # Claude Video Workstation
@@ -11,18 +11,95 @@ O usuário provavelmente não conhece os componentes. Por isso a skill conversa 
 
 ## Visão geral
 
-1. **Conversa sobre o projeto:** entender o vídeo e montar o plano de instalação.
-2. **Diagnóstico:** ver o que a máquina já tem.
-3. **Instalação explicada:** instalar só o que o plano pede, explicando cada componente antes.
-4. **Teste:** cada componente roda de verdade.
-5. **Projeto:** criar a pasta com o briefing e um guia de uso.
-6. **Fechamento:** resumo e primeiros passos.
+1. **Estação de trabalho:** achar ou criar a pasta das ferramentas e instalar a base. Vem sempre antes de tudo.
+2. **Pasta do projeto:** criar as pastas e dizer ao usuário onde colocar os arquivos.
+3. **Conversa sobre o projeto:** entender o vídeo e montar o plano do que falta instalar.
+4. **Instalação explicada:** instalar só o que o plano pede e a estação ainda não tem, explicando cada componente antes.
+5. **Teste:** cada componente roda de verdade.
+6. **Arquivos do projeto:** briefing para o Claude e guia de uso para o usuário.
+7. **Fechamento:** resumo e primeiros passos.
 
-Os scripts ficam em `scripts/`, ao lado deste arquivo, e rodam com o caminho completo. O texto para explicar cada componente está em `references/componentes.md`. Leia esse arquivo antes da etapa 3.
+Os scripts ficam em `scripts/`, ao lado deste arquivo, e rodam com o caminho completo. O texto para explicar cada componente está em `references/componentes.md`. Leia esse arquivo antes da etapa 4.
 
-## 1. Conversa sobre o projeto
+Se houver uma ferramenta de perguntas com opções (como `AskUserQuestion`), use-a, porque é mais fácil para quem não é técnico. Senão, pergunte em texto.
 
-Antes de instalar qualquer coisa, entenda o que o usuário vai produzir. As respostas definem os componentes, as pastas e o briefing. Se houver uma ferramenta de perguntas com opções (como `AskUserQuestion`), use-a, porque é mais fácil para quem não é técnico. Senão, pergunte em texto. Faça no máximo duas rodadas curtas e aceite "não sei ainda", recomendando um padrão.
+## 1. Estação de trabalho
+
+Antes de qualquer pergunta sobre o vídeo, descubra se esta máquina já tem uma estação montada por esta skill:
+
+```bash
+python scripts/workstation.py find
+python scripts/check_env.py
+```
+
+O `workstation.py find` procura a estação no registro `~/.claude/claude-video-workstation.json` (gravado na primeira instalação) e, se não houver registro, no primeiro nível de cada disco. Só lê, não muda nada. O `check_env.py` mostra o que o sistema tem: ffmpeg, git, Node, Python 3.12, GPU, skill ffmpeg e plugin HyperFrames. Sem `--root`, ele usa a estação registrada.
+
+**Se encontrou uma estação:** diga ao usuário, em uma ou duas frases, onde ela está e o que já tem, por exemplo "Achei sua estação em `D:/ClaudeVideo`, com WhisperX e motion 3D. Vou usar essa pasta, sem baixar de novo o que já está lá." Use essa raiz em todas as etapas seguintes. Se houver mais de uma, pergunte qual usar. Se a base do sistema ou do Claude Code tiver algo faltando, instale só isso (passos abaixo) e siga para a etapa 2.
+
+**Se é a primeira vez:** antes de criar ou instalar qualquer coisa, explique ao usuário:
+
+- que será criada **uma pasta na máquina dele** para a estação de vídeo. Ela guarda as ferramentas de IA, os modelos, os caches de download e o three.js. Nos próximos projetos a skill acha essa pasta e reaproveita tudo, sem baixar de novo;
+- que as skills e plugins do Claude Code (skill ffmpeg e HyperFrames) ficam em `~/.claude`, porque é de lá que o Claude Code os carrega. O registro da estação também fica lá;
+- o tamanho: a base tem cerca de 0,5 GB; as ferramentas de IA, que vêm depois e só se o vídeo precisar, podem chegar a 10–15 GB.
+
+Proponha o caminho que o `find` sugere (`sugestao_nova`: o disco de dados com mais espaço, pasta `ClaudeVideo`). O caminho deve ficar sem acentos e sem espaços, porque vários modelos quebram assim (`references/armadilhas.md`). Com o ok do usuário, crie e registre:
+
+```bash
+python scripts/workstation.py register --root <raiz>
+```
+
+**Base do sistema.** Instale só o que o `check_env.py` marcou como faltando, e peça confirmação antes, porque instala programas na máquina.
+
+| Ferramenta | Windows (winget) | Linux (apt) | macOS (brew) | Para quê |
+|---|---|---|---|---|
+| ffmpeg completo | `winget install Gyan.FFmpeg` | `sudo apt install ffmpeg` | `brew install ffmpeg` | todo corte, cor, áudio e exportação |
+| git | `winget install Git.Git` | `sudo apt install git` | `brew install git` | skills e repositórios |
+| Node 18+ | `winget install OpenJS.NodeJS.LTS` | NodeSource ou `nvm` | `brew install node` | HyperFrames e three.js |
+| Python 3.12 | `winget install Python.Python.3.12` | `sudo apt install python3.12 python3.12-venv` | `brew install python@3.12` | ferramentas de IA |
+
+- O ffmpeg precisa de `libx264`. Para material HDR precisa também de `zscale`. O build "full" do gyan.dev tem os dois, e o `check_env.py` confere.
+- O driver NVIDIA quem instala é o usuário, pelo site da NVIDIA.
+- Depois de instalar, abra um terminal novo (o PATH só atualiza assim) e rode o `check_env.py` de novo.
+
+**Base do Claude Code.**
+
+```bash
+git clone --depth 1 https://github.com/MastroMimmo/ffmpeg-skill.git ~/.claude/skills/ffmpeg
+claude plugin marketplace add heygen-com/hyperframes
+claude plugin install hyperframes@hyperframes
+```
+
+- Se a skill ffmpeg já existir, use `git -C ~/.claude/skills/ffmpeg pull`.
+- Plugins e skills novos só carregam numa sessão nova do Claude Code. Lembre o usuário disso no fim.
+
+## 2. Pasta do projeto
+
+Pergunte só o nome do projeto e onde criá-lo, numa mensagem curta em texto livre. Sugira `<disco de dados>/Videos/<nome do projeto>`. Se o usuário já tem os brutos numa pasta, a pasta do projeto pode ser essa. Então crie a estrutura:
+
+```bash
+python scripts/new_project.py create --dir "<pasta do projeto>"
+```
+
+O script cria `Brutos/`, `Musica/`, `Graficos/`, `work/` e `Entregas/`, e não apaga nem sobrescreve nada que já exista. Mostre ao usuário o caminho completo e o que vai em cada pasta:
+
+- `Brutos/`: os vídeos originais da câmera, com subpastas por câmera ou por dia se houver várias;
+- `Musica/`: trilhas e efeitos sonoros;
+- `Graficos/`: logo, fontes, imagens da marca, modelos 3D (`.glb`);
+- `work/` e `Entregas/`: ficam para o Claude e para as versões finais; o usuário não precisa mexer nelas.
+
+Peça que ele copie os arquivos agora (ou quando tiver) e avise. Se ele ainda não gravou, siga mesmo assim.
+
+## 3. Conversa sobre o projeto
+
+Primeiro, veja o que o usuário colocou na pasta:
+
+```bash
+python scripts/new_project.py scan --dir "<pasta do projeto>"
+```
+
+O `scan` lê resolução, fps, duração, áudio e HDR (HLG ou PQ, típico de iPhone) de cada vídeo. Use isso para não perguntar o que os arquivos já respondem: quantas câmeras, se há gravação de tela, se há trilha em `Musica/`.
+
+Depois entenda o que o usuário vai produzir. As respostas definem o que falta instalar e o briefing. Faça no máximo duas rodadas curtas e aceite "não sei ainda", recomendando um padrão.
 
 **Rodada 1:** sempre, com estas quatro perguntas. Ferramentas de opções costumam aceitar até 4 opções por pergunta, mais uma resposta livre ("Outro"), e as listas abaixo já cabem nisso.
 
@@ -39,31 +116,26 @@ Antes de instalar qualquer coisa, entenda o que o usuário vai produzir. As resp
   - vertical seguindo o rosto;
   - nenhum desses.
 
-**Nome do projeto:** pergunte em texto livre, numa mensagem curta, porque nome não cabe em opções prontas. Se o usuário não tiver um, sugira um a partir do tipo de vídeo.
 
 **Rodada 2:** só o que ficou em aberto.
 
-- **Material bruto:** uma câmera, várias câmeras (talvez com áudio separado), gravação de tela, ainda não gravado.
-- **Pasta do projeto.** Sugira `<disco de dados>/Videos/<nome do projeto>`. Se os brutos já existirem, peça o caminho.
-- **Pasta raiz para as ferramentas de IA:** só se o plano tiver IA. Diga quantos GB o plano precisa (a soma da tabela de tamanhos em `references/necessidades.md`) e sugira um disco com folga e caminho sem acentos nem espaços, como `D:/IA`. O motivo está em `references/armadilhas.md`.
+- **Material bruto:** só se a pasta `Brutos/` estiver vazia ou não responder. Opções: uma câmera, várias câmeras (talvez com áudio separado), gravação de tela, ainda não gravado.
 - **Quais efeitos com IA:** só se marcou "efeitos com IA". Pergunte quais de fato (múltipla escolha): recorte da pessoa e texto atrás dela; desfoque de fundo realista; recorte em fotos e miniaturas. Cada um puxa componentes diferentes, e o que ficar de fora pode ser instalado depois em poucos minutos.
 - **Idioma da fala:** só se o plano tiver WhisperX. O modelo de alinhamento do idioma é baixado na instalação (padrão: português).
-- **Trilha musical:** sim, não ou ainda não sei. Se for sim, crie a pasta `Musica/` e registre no briefing.
+- **Trilha musical:** sim, não ou ainda não sei. Se for sim, peça os arquivos em `Musica/` e registre no briefing.
 - **Estilo ou referência:** cores, fonte, um vídeo de exemplo. É opcional e vai para o briefing.
 
-Se o usuário der o caminho dos brutos, rode `ffprobe` em alguns arquivos. Assim você descobre resolução, fps e se é HDR (HLG ou PQ, típico de iPhone) sem precisar perguntar.
+**Montar o plano.** Traduza as respostas em componentes com `references/necessidades.md`. Mostre o plano ao usuário numa tabela curta, com componente, para que serve no projeto dele e tamanho aproximado do download. Marque o que a estação já tem (lista `componentes` do `find`): isso não é baixado de novo. Peça confirmação antes de seguir. Ele pode tirar ou pôr itens.
 
-**Montar o plano.** Traduza as respostas em componentes com `references/necessidades.md`. Mostre o plano ao usuário numa tabela curta, com componente, para que serve no projeto dele e tamanho aproximado do download. Peça confirmação antes de seguir. Ele pode tirar ou pôr itens.
-
-## 2. Diagnóstico
+Se o plano tiver IA, confira o espaço antes de instalar:
 
 ```bash
-python scripts/check_env.py --root <raiz> --need-gb <GB do plano>    # sem --root se o plano não tiver IA
+python scripts/check_env.py --root <raiz> --need-gb <GB do que falta>
 ```
 
-Compare com o plano e diga em linguagem simples o que já existe e o que falta. Se o disco da raiz não tiver espaço (linha `disk_enough` marcada com `--`), pare e combine outra pasta antes de instalar. Um download que acaba o disco no meio deixa o ambiente pela metade. Sem GPU NVIDIA, os efeitos de IA em vídeo rodam em CPU e ficam muito lentos (horas por minuto de vídeo). Diga isso claramente e deixe o usuário decidir se mantém esses itens.
+Se o disco da raiz não tiver espaço (linha `disk_enough` marcada com `--`), pare e combine com o usuário. Um download que acaba o disco no meio deixa o ambiente pela metade. Sem GPU NVIDIA, os efeitos de IA em vídeo rodam em CPU e ficam muito lentos (horas por minuto de vídeo). Diga isso claramente e deixe o usuário decidir se mantém esses itens.
 
-## 3. Instalação explicada
+## 4. Instalação explicada
 
 Antes de instalar cada componente, apresente-o em duas ou três frases, a partir de `references/componentes.md`:
 
@@ -71,33 +143,9 @@ Antes de instalar cada componente, apresente-o em duas ou três frases, a partir
 - o que vai fazer neste projeto, ligado às respostas da conversa;
 - um exemplo de como pedir ao Claude depois.
 
-É aqui que o usuário aprende a usar a ferramenta, então ligue sempre ao projeto dele. Por exemplo, "o WhisperX vai transcrever suas entrevistas com o tempo de cada palavra, para você poder pedir 'corta as pausas longas'". Evite o texto genérico. Os passos longos rodam em segundo plano; enquanto isso, explique o próximo componente em vez de ficar em silêncio.
+É aqui que o usuário aprende a usar a ferramenta, então ligue sempre ao projeto dele. Por exemplo, "o WhisperX vai transcrever suas entrevistas com o tempo de cada palavra, para você poder pedir 'corta as pausas longas'". Evite o texto genérico. Os passos longos rodam em segundo plano; enquanto isso, explique o próximo componente em vez de ficar em silêncio. Se a estação já tem tudo o que o plano pede, diga isso e pule para a etapa 5.
 
-**3a. Sistema.** Instale só o que falta e peça confirmação antes, porque instala programas na máquina.
-
-| Ferramenta | Windows (winget) | Linux (apt) | macOS (brew) | Quando |
-|---|---|---|---|---|
-| ffmpeg completo | `winget install Gyan.FFmpeg` | `sudo apt install ffmpeg` | `brew install ffmpeg` | sempre |
-| git | `winget install Git.Git` | `sudo apt install git` | `brew install git` | sempre |
-| Node 18+ | `winget install OpenJS.NodeJS.LTS` | NodeSource ou `nvm` | `brew install node` | textos animados e motion 3D (HyperFrames, three.js) |
-| Python 3.12 | `winget install Python.Python.3.12` | `sudo apt install python3.12 python3.12-venv` | `brew install python@3.12` | qualquer item de IA |
-
-- O ffmpeg precisa de `libx264`. Para material HDR precisa também de `zscale`. O build "full" do gyan.dev tem os dois, e o `check_env.py` confere.
-- O driver NVIDIA quem instala é o usuário, pelo site da NVIDIA.
-- Depois de instalar, abra um terminal novo (o PATH só atualiza assim) e rode o diagnóstico de novo.
-
-**3b. Claude Code.**
-
-```bash
-git clone --depth 1 https://github.com/MastroMimmo/ffmpeg-skill.git ~/.claude/skills/ffmpeg   # sempre
-claude plugin marketplace add heygen-com/hyperframes                                           # textos animados e motion 3D
-claude plugin install hyperframes@hyperframes
-```
-
-- Se a skill ffmpeg já existir, use `git -C ~/.claude/skills/ffmpeg pull`.
-- Plugins e skills novos só carregam numa sessão nova do Claude Code. Lembre o usuário disso no fim.
-
-**3c. Ferramentas de IA e motion 3D.** Só se o plano tiver alguma. Use o Python 3.12 (`py -3.12` no Windows):
+**Ferramentas de IA e motion 3D.** Só o que o plano pede e a estação não tem, sempre na raiz da etapa 1. Use o Python 3.12 (`py -3.12` no Windows):
 
 ```bash
 py -3.12 scripts/setup_ai_stack.py --root <raiz> --only <lista do plano> --lang <idioma> --dry-run   # mostre o plano
@@ -116,10 +164,11 @@ py -3.12 scripts/setup_ai_stack.py --root <raiz> --only <lista do plano> --lang 
 - **Build do PyTorch:** o script escolhe pela GPU. Compute capability < 7.0 (GTX 10xx) usa `cu126`, porque o `cu128` não a suporta mais. GPUs mais novas usam `cu128`; sem GPU, `cpu`. Para forçar, use `--cuda`.
 - **Trava de versões:** depois, todo `pip install` no venv de vídeo deve usar `-c <raiz>/pin.txt`. Sem isso, o pip troca o torch CUDA por um de CPU sem avisar.
 - **Rodar de novo:** pode. O script pula o que já está pronto e retoma downloads interrompidos.
+- **Segurança:** os repositórios vêm num commit fixo, já testado, e cada arquivo de pesos é conferido pelo SHA-256 antes de ser usado. Se um download chegar diferente do esperado, o script apaga o arquivo e para com uma mensagem.
 - **Ambientes:** são dois venvs, `venv-video` (tudo com torch) e `venv-mediapipe` (o MediaPipe fixa o próprio opencv).
-- **Resultado:** as versões ficam registradas em `<raiz>/stack.json`.
+- **Resultado:** as versões ficam registradas em `<raiz>/stack.json`, e a raiz fica registrada para as próximas execuções da skill.
 
-## 4. Teste
+## 5. Teste
 
 Rode **fora** da pasta raiz, porque a pasta `sam2/` de lá esconde o pacote instalado:
 
@@ -141,14 +190,14 @@ python scripts/smoke_test.py --root <raiz> --only threejs        # usa o Node; q
 - Se algo falhar, procure a mensagem em `references/armadilhas.md` antes de tentar outra coisa.
 - Conte o resultado ao usuário em linguagem simples, dizendo o que funcionou e o que não funcionou.
 
-## 5. Pasta do projeto
+## 6. Arquivos do projeto
 
-Crie a estrutura conforme o material bruto informado:
+As pastas já existem desde a etapa 2. Agora acrescente os dois arquivos de texto (e subpastas em `Brutos/`, se houver várias câmeras ou dias e os arquivos estiverem soltos):
 
 ```
 <projeto>/
   Brutos/       originais, nunca editar aqui (subpastas por câmera ou dia se houver várias)
-  Musica/       só se o plano tiver trilha
+  Musica/       trilhas
   Graficos/     logos, fontes, imagens da marca
   work/         scripts, segmentos, renders intermediários
   Entregas/     versões finais
@@ -169,7 +218,7 @@ Crie a estrutura conforme o material bruto informado:
   Depois de escrever a cena, rode `python copiar_three.py --root <raiz>` na pasta dela. O script copia o three.js e os addons que a cena importa (`GLTFLoader`, `TextGeometry`, `FontLoader`, `RoundedBoxGeometry`…), e com isso o render não depende de internet e a versão não muda no meio do projeto. Ele precisa ser rodado de novo quando a cena passar a importar outro addon.
 - **Preenchimento:** troque todos os marcadores `{{...}}` dos dois modelos. `{{SKILL_DIR}}` é a pasta desta skill (normalmente `~/.claude/skills/claude-video-workstation`), com o caminho completo.
 
-## 6. Fechamento
+## 7. Fechamento
 
 Resuma para o usuário, em linguagem simples:
 
@@ -179,4 +228,4 @@ Resuma para o usuário, em linguagem simples:
 - os três primeiros pedidos que ele pode fazer, adaptados ao projeto. Exemplo para um Reels: "transcreve o bruto e me mostra os melhores 30 segundos", "reenquadra para 9:16 seguindo o rosto", "coloca legendas animadas grandes". Exemplo para um institucional com motion 3D: "faz uma abertura com o logo em 3D girando e a câmera se aproximando";
 - abrir uma sessão nova do Claude Code **dentro da pasta do projeto**, para carregar o plugin, a skill e o `CLAUDE.md`.
 
-Se o usuário quiser instalar mais coisas depois, por exemplo efeitos de IA num projeto que começou só com cortes, esta mesma skill resolve. Rode de novo com `--only` só do que falta. O comando também fica no `CLAUDE.md` do projeto, para o Claude instalar sozinho quando um pedido precisar de um componente que não está lá.
+Se o usuário quiser instalar mais coisas depois, por exemplo efeitos de IA num projeto que começou só com cortes, esta mesma skill resolve. Ela acha a mesma estação e instala com `--only` só o que falta. O comando também fica no `CLAUDE.md` do projeto, para o Claude instalar sozinho quando um pedido precisar de um componente que não está lá.

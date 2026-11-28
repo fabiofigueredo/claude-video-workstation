@@ -44,24 +44,18 @@ After that, you edit by talking to Claude: "cut the long pauses", "make it verti
 
 ### How it works
 
-1. **Project conversation.** Two short rounds of multiple-choice questions:
-   - video type;
-   - where it will be shown (16:9, 9:16, big screen);
-   - raw footage (one camera, multicam, screen recording);
-   - graphics and motion (animated text, captions, 3D motion);
-   - speech and image (speech-based cuts, AI effects, vertical reframing);
-   - project name, folders, music and style.
-2. **Install plan.** Your answers become a plan with only the needed components, what each one is for in your project and the download size. You approve it, remove items or add them.
-3. **Diagnosis.** Checks Python 3.12, git, ffmpeg (with `libx264`/`zscale`), Node, the NVIDIA GPU and **free disk space against the plan**. It stops before a download that would not fit.
-4. **Guided installation.** Before each component, Claude explains what it is and how you will use it. The installer:
+1. **Workstation check.** Before any question, Claude looks for a workstation folder this skill created earlier (a registry in `~/.claude` plus a quick scan of each disk).
+   - **First run:** you are told that one folder will be created on your machine (suggested on the data disk with most free space, e.g. `D:/ClaudeVideo`) to hold the AI tools, models, download caches and three.js. Then the base is installed: ffmpeg, git, Node, Python 3.12, the ffmpeg skill and HyperFrames.
+   - **Next runs:** that folder is found and reused. Nothing already there is downloaded again.
+2. **Project folder.** You give the project a name and a place; Claude creates `Brutos/` (raw), `Musica/`, `Graficos/`, `work/` and `Entregas/` (deliveries) and tells you where to drop your footage, music and brand assets.
+3. **Project conversation.** Claude first reads what you dropped in (resolution, fps, duration, HDR, audio), so it does not ask what the files already answer. Then two short rounds of multiple-choice questions: video type, where it will be shown, graphics and motion, speech and image, music and style.
+4. **Install plan and guided installation.** Your answers become a plan with only what the workstation still lacks, what each item is for in your project and the download size. After you approve, Claude explains each component before installing it. The installer:
    - picks the right PyTorch CUDA build for your GPU;
    - locks versions so later installs cannot silently swap CUDA for CPU;
-   - resumes interrupted downloads;
-   - is safe to re-run.
+   - fetches each repository at a fixed, tested commit and checks every model file against its SHA-256;
+   - resumes interrupted downloads and is safe to re-run.
 5. **Smoke test.** Every model runs a real inference on your GPU (or CPU). You see what works.
-6. **Project folder.** `Brutos/` (raw), `Graficos/`, `work/`, `Entregas/` (deliveries), plus:
-   - `CLAUDE.md`, the project brief and environment paths, so every future Claude session starts informed;
-   - `COMO-USAR.md`, your guide with example requests rewritten for your video type and installed tools.
+6. **Project files.** `CLAUDE.md`, the project brief and environment paths, so every future Claude session starts informed; and `COMO-USAR.md`, your guide with example requests rewritten for your video type and installed tools.
 
 ### What it is made of
 
@@ -85,7 +79,9 @@ The combination YuNet → SAM 2.1 → Cutie → Depth Anything is what makes eff
 
 ```
 SKILL.md                     the playbook Claude follows (Portuguese)
+scripts/workstation.py       finds, creates and registers the workstation folder (reused on later runs)
 scripts/check_env.py         read-only diagnosis, incl. disk space vs. plan
+scripts/new_project.py       creates the project folders; scans what the user dropped in (ffprobe)
 scripts/setup_ai_stack.py    installs the chosen AI components; re-runnable, --dry-run
 scripts/smoke_test.py        real inference test of each component
 references/necessidades.md   maps interview answers to components
@@ -145,6 +141,9 @@ Claude will ask its questions, show the plan and wait for your OK before install
 They only need Python's standard library:
 
 ```bash
+python scripts/workstation.py find
+python scripts/workstation.py register --root D:/AI
+python scripts/new_project.py create --dir "D:/Videos/My project"
 python scripts/check_env.py --root D:/AI --need-gb 8
 py -3.12 scripts/setup_ai_stack.py --root D:/AI --only whisperx,yunet,mediapipe --dry-run
 py -3.12 scripts/setup_ai_stack.py --root D:/AI --only whisperx,yunet,mediapipe
@@ -155,7 +154,7 @@ The components are `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `openc
 
 ### Good to know
 
-- **Pick an AI folder without accents or spaces** (e.g. `D:/AI`). Some libraries fail silently on such paths.
+- **One workstation folder per machine.** Pick it without accents or spaces (e.g. `D:/ClaudeVideo`); some libraries fail silently on such paths. It is registered in `~/.claude/claude-video-workstation.json`, and every later project reuses it. Set `CVW_ROOT` to point the skill at another folder.
 - **Two Python environments** are created: `venv-video` (PyTorch stack) and `venv-mediapipe`, because MediaPipe pins its own OpenCV.
 - **Versions are recorded** in `<root>/stack.json` and locked in `<root>/pin.txt`.
 - **Install time is mostly download** (the CUDA build of PyTorch alone is 2.9 GB). To keep it short, the installer:
@@ -211,24 +210,18 @@ Depois disso, você edita conversando com o Claude: "corta as pausas longas", "d
 
 ### Como funciona
 
-1. **Conversa sobre o projeto.** Duas rodadas curtas de perguntas com opções:
-   - tipo de vídeo;
-   - onde vai passar (16:9, 9:16, telão);
-   - material bruto (uma câmera, várias, gravação de tela);
-   - grafismo e motion (textos animados, legendas, motion 3D);
-   - fala e imagem (cortes pela fala, efeitos com IA, vertical seguindo o rosto);
-   - nome, pastas, trilha e estilo.
-2. **Plano de instalação.** As respostas viram um plano só com o necessário, dizendo para que serve cada item no seu projeto e quanto ocupa. Você aprova, tira ou acrescenta itens.
-3. **Diagnóstico.** Confere Python 3.12, git, ffmpeg (com `libx264`/`zscale`), Node, a GPU NVIDIA e **o espaço livre comparado ao plano**. Ele para antes de um download que não caberia.
-4. **Instalação explicada.** Antes de cada componente, o Claude explica o que é e como você vai usá-lo. O instalador:
+1. **Checagem da estação.** Antes de qualquer pergunta, o Claude procura uma pasta de estação criada antes por esta skill (um registro em `~/.claude` e uma olhada rápida em cada disco).
+   - **Primeira vez:** você fica sabendo que será criada uma pasta na sua máquina (sugerida no disco de dados com mais espaço, por exemplo `D:/ClaudeVideo`) para guardar as ferramentas de IA, os modelos, os caches de download e o three.js. Depois entra a base: ffmpeg, git, Node, Python 3.12, a skill ffmpeg e o HyperFrames.
+   - **Próximas vezes:** essa pasta é encontrada e reaproveitada. Nada do que já está lá é baixado de novo.
+2. **Pasta do projeto.** Você dá um nome e um lugar ao projeto; o Claude cria `Brutos/`, `Musica/`, `Graficos/`, `work/` e `Entregas/` e diz onde colocar os vídeos, as trilhas e os arquivos da marca.
+3. **Conversa sobre o projeto.** O Claude lê primeiro o que você colocou (resolução, fps, duração, HDR, áudio), para não perguntar o que os arquivos já respondem. Depois vêm duas rodadas curtas de perguntas com opções: tipo de vídeo, onde vai passar, grafismo e motion, fala e imagem, trilha e estilo.
+4. **Plano e instalação explicada.** As respostas viram um plano só com o que a estação ainda não tem, dizendo para que serve cada item no seu projeto e quanto ocupa. Com o seu ok, o Claude explica cada componente antes de instalar. O instalador:
    - escolhe o build do PyTorch certo para a sua GPU;
    - trava as versões, para que instalações futuras não troquem CUDA por CPU sem avisar;
-   - retoma downloads interrompidos;
-   - pode ser rodado de novo sem problema.
+   - baixa cada repositório num commit fixo e testado, e confere cada arquivo de modelo pelo SHA-256;
+   - retoma downloads interrompidos e pode ser rodado de novo sem problema.
 5. **Teste.** Cada modelo faz uma inferência real na GPU (ou CPU), e você vê o que funciona.
-6. **Pasta do projeto.** `Brutos/`, `Graficos/`, `work/`, `Entregas/`, mais:
-   - `CLAUDE.md`, com o briefing e os caminhos do ambiente, para toda sessão futura começar informada;
-   - `COMO-USAR.md`, o seu guia, com pedidos de exemplo reescritos para o seu tipo de vídeo e as ferramentas instaladas.
+6. **Arquivos do projeto.** `CLAUDE.md`, com o briefing e os caminhos do ambiente, para toda sessão futura começar informada; e `COMO-USAR.md`, o seu guia, com pedidos de exemplo reescritos para o seu tipo de vídeo e as ferramentas instaladas.
 
 ### Do que é composta
 
@@ -252,7 +245,9 @@ A combinação YuNet → SAM 2.1 → Cutie → Depth Anything é o que permite e
 
 ```
 SKILL.md                     o roteiro que o Claude segue
+scripts/workstation.py       acha, cria e registra a pasta da estação (reaproveitada nas próximas vezes)
 scripts/check_env.py         diagnóstico (só lê), incluindo espaço em disco x plano
+scripts/new_project.py       cria as pastas do projeto; lê o que o usuário colocou nelas (ffprobe)
 scripts/setup_ai_stack.py    instala os componentes de IA escolhidos; pode rodar de novo, tem --dry-run
 scripts/smoke_test.py        teste real de cada componente
 references/necessidades.md   das respostas da conversa aos componentes
@@ -312,6 +307,9 @@ O Claude faz as perguntas, mostra o plano e espera o seu OK antes de instalar qu
 Eles só usam a biblioteca padrão do Python:
 
 ```bash
+python scripts/workstation.py find
+python scripts/workstation.py register --root D:/IA
+python scripts/new_project.py create --dir "D:/Videos/Meu projeto"
 python scripts/check_env.py --root D:/IA --need-gb 8
 py -3.12 scripts/setup_ai_stack.py --root D:/IA --only whisperx,yunet,mediapipe --dry-run
 py -3.12 scripts/setup_ai_stack.py --root D:/IA --only whisperx,yunet,mediapipe
@@ -322,7 +320,7 @@ Os componentes são `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `open
 
 ### Bom saber
 
-- **Escolha uma pasta de IA sem acentos nem espaços** (ex.: `D:/IA`). Algumas bibliotecas falham em silêncio nesses caminhos.
+- **Uma pasta de estação por máquina.** Escolha um caminho sem acentos nem espaços (ex.: `D:/ClaudeVideo`), porque algumas bibliotecas falham em silêncio nesses caminhos. Ela fica registrada em `~/.claude/claude-video-workstation.json` e todo projeto seguinte a reaproveita. Para apontar a skill para outra pasta, use a variável `CVW_ROOT`.
 - **São criados dois ambientes Python:** `venv-video` (pilha PyTorch) e `venv-mediapipe`, porque o MediaPipe fixa o próprio OpenCV.
 - **As versões ficam registradas** em `<raiz>/stack.json` e travadas em `<raiz>/pin.txt`.
 - **O tempo de instalação é quase todo download** (só o PyTorch com CUDA tem 2,9 GB). Para encurtar, o instalador:

@@ -44,6 +44,12 @@ O `opencv-python-headless` (puxado por algum pacote) está sombreando o build co
 **MediaPipe e opencv brigando.**
 O MediaPipe fixa o próprio `opencv-contrib-python`. Por isso ele fica em `venv-mediapipe`, separado do venv com torch.
 
+**`conteúdo diferente do esperado (sha256 …)`.**
+O arquivo de pesos baixado não bate com o conferido pela skill: download corrompido, proxy que trocou o conteúdo ou o autor republicou o arquivo. O script já apagou a cópia ruim. Rode de novo; se repetir, baixe pelo navegador a partir do link da linha `$`, confira o SHA-256 (`certutil -hashfile <arquivo> SHA256` no Windows, `sha256sum` no Linux) e só então coloque em `<raiz>/downloads`.
+
+**A skill não achou a estação que já existe.**
+O registro fica em `~/.claude/claude-video-workstation.json`. Se a pasta mudou de disco ou de nome, rode `python scripts/workstation.py register --root <novo caminho>`. A busca automática só olha o primeiro nível de cada disco (`D:/ClaudeVideo` sim, `D:/Ferramentas/ClaudeVideo` não); para outro lugar, registre ou defina a variável `CVW_ROOT`.
+
 ## Uso
 
 **`ModuleNotFoundError: sam2.build_sam` ou config do SAM2 não encontrada ao rodar um script.**

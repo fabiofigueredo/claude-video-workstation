@@ -9,14 +9,19 @@ MediaPipe fica em outro venv:  <root>/venv-mediapipe/.../python smoke_test.py --
 Não rode de dentro da pasta raiz: a pasta sam2/ ali faz sombra no pacote sam2 instalado.
 Imprime uma linha OK/FALHOU por componente e sai com código 1 se algo falhar.
 """
-import argparse, glob, os, sys, time, traceback
+import argparse, fnmatch, os, sys, time, traceback
+
+# folders that never hold the weights the tests look for; skipping them keeps the search to a second
+# (<root>/downloads holds a copy of each weight, hard-linked into the repo folders, but the tests need the copy inside
+# the repo, because some loaders find their code relative to the weight's folder)
+SKIP = {"venv-video", "venv-mediapipe", "cache", "downloads", "node_modules", ".git", "__pycache__", "tmp"}
 
 def find(root, pattern):
-    hits = sorted(glob.glob(os.path.join(root, "**", pattern), recursive=True))
-    # <root>/downloads keeps one copy of each weight file (hard-linked into the repo folders); the tests need the
-    # copy inside the repo, because some loaders find their code relative to the weight's folder
-    store = os.path.join(os.path.abspath(root), "downloads") + os.sep
-    hits = [h for h in hits if not os.path.abspath(h).startswith(store)] or hits
+    hits = []
+    for d, sub, files in os.walk(root):
+        sub[:] = [s for s in sub if s not in SKIP]
+        hits += [os.path.join(d, f) for f in fnmatch.filter(files, pattern)]
+    hits.sort()
     if not hits:
         raise FileNotFoundError(f"{pattern} não encontrado em {root}")
     return hits[-1]
@@ -106,7 +111,9 @@ def t_mediapipe(root):
 def t_threejs(root):
     import shutil, subprocess
     from pathlib import Path
-    build = Path(find(root, "three.module.js"))
+    build = Path(root) / "motion/node_modules/three/build/three.module.js"
+    if not build.exists():
+        raise FileNotFoundError(f"{build} não encontrado")
     node = shutil.which("node")
     if not node:
         raise RuntimeError("node não encontrado")

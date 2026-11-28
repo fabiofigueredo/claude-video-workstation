@@ -31,40 +31,50 @@ Para ser rápido:
 Pode ser rodado de novo: cada passo pula o que já está pronto. Ao final grava <root>/stack.json com as versões.
 Só usa a biblioteca padrão do Python, então roda com qualquer Python 3.10+.
 """
-import argparse, json, os, platform, shutil, subprocess, sys, tempfile, threading, time, urllib.request
+import argparse, hashlib, json, os, platform, shutil, subprocess, sys, tempfile, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 WIN = platform.system() == "Windows"
 UA = {"User-Agent": "claude-video-workstation"}
 TORCH = {"torch": "2.8.0", "torchvision": "0.23.0", "torchaudio": "2.8.0"}
+# each repository is fetched at a fixed commit (tested together), not at whatever its main branch has today
 REPOS = {
-    "whisperx": "https://github.com/m-bain/whisperX.git",
-    "sam2": "https://github.com/facebookresearch/sam2.git",
-    "cutie": "https://github.com/hkchengrex/Cutie.git",
-    "depth": "https://github.com/DepthAnything/Depth-Anything-V2.git",
-    "ben2": "https://github.com/PramaLLC/BEN2.git",
+    "whisperx": ("https://github.com/m-bain/whisperX.git", "8d8e43bf3698dd1df4b011c0f1a8dd1d468ae365"),
+    "sam2": ("https://github.com/facebookresearch/sam2.git", "2b90b9f5ceec907a1c18123530e92e794ad901a4"),
+    "cutie": ("https://github.com/hkchengrex/Cutie.git", "ec5cdd4cf16f75c73ad785a2f96fb97dbad4125a"),
+    "depth": ("https://github.com/DepthAnything/Depth-Anything-V2.git", "a561b849ebae10a6f5ef49e26c83cbbcd36c71bf"),
+    "ben2": ("https://github.com/PramaLLC/BEN2.git", "2c99a5da477b5523585bfa5c893888a6e818a8f6"),
 }
 DIRS = {"whisperx": "whisperX", "sam2": "sam2", "cutie": "Cutie", "depth": "Depth-Anything-V2", "ben2": "BEN2"}
+# (url, place inside the root, sha256, bytes): every weight file is checked before it is used
 MODELS = {
     "sam2": [("https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_base_plus.pt",
-              "sam2/checkpoints/sam2.1_hiera_base_plus.pt")],
+              "sam2/checkpoints/sam2.1_hiera_base_plus.pt",
+              "a2345aede8715ab1d5d31b4a509fb160c5a4af1970f199d9054ccfb746c004c5", 323606802)],
     "cutie": [("https://github.com/hkchengrex/Cutie/releases/download/v1.0/cutie-base-mega.pth",
-               "Cutie/weights/cutie-base-mega.pth"),
+               "Cutie/weights/cutie-base-mega.pth",
+               "9c05402ee36d3a356fb72715d263ba7e1ea06ad3bada48c1306491792da43023", 140443788),
               ("https://github.com/hkchengrex/Cutie/releases/download/v1.0/coco_lvis_h18_itermask.pth",
-               "Cutie/weights/coco_lvis_h18_itermask.pth")],
+               "Cutie/weights/coco_lvis_h18_itermask.pth",
+               "5f69cfce354d1507e3850bfc39ee7057c8dd27b6a4910d1d2dc724916b9ee32b", 40700707)],
     "depth": [("https://huggingface.co/depth-anything/Depth-Anything-V2-Small/resolve/main/depth_anything_v2_vits.pth",
-               "Depth-Anything-V2/checkpoints/depth_anything_v2_vits.pth")],
-    "ben2": [("https://huggingface.co/PramaLLC/BEN2/resolve/main/BEN2_Base.pth", "BEN2/BEN2_Base.pth")],
+               "Depth-Anything-V2/checkpoints/depth_anything_v2_vits.pth",
+               "715fade13be8f229f8a70cc02066f656f2423a59effd0579197bbf57860e1378", 99218434)],
+    "ben2": [("https://huggingface.co/PramaLLC/BEN2/resolve/main/BEN2_Base.pth", "BEN2/BEN2_Base.pth",
+              "926144a876bda06f125555b4f5a239ece89dc6eb838a863700ca9bf192161a1c", 1134584206)],
     "yunet": [("https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/"
-               "face_detection_yunet_2026may.onnx", "models/face_detection_yunet_2026may.onnx")],
-    "mediapipe": [("https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/"
-                   "blaze_face_short_range.tflite", "models/blaze_face_short_range.tflite"),
-                  ("https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/"
-                   "face_landmarker.task", "models/face_landmarker.task")],
+               "face_detection_yunet_2026may.onnx", "models/face_detection_yunet_2026may.onnx",
+               "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0", 229738)],
+    "mediapipe": [("https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/"
+                   "blaze_face_short_range.tflite", "models/blaze_face_short_range.tflite",
+                   "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f", 229746),
+                  ("https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/"
+                   "face_landmarker.task", "models/face_landmarker.task",
+                   "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff", 3758596)],
 }
 # Cutie's own requirements minus netifaces (needs a C compiler on Windows and is only used by its training code)
-CUTIE_REQS = ["cython", "gitpython>=3.1", "thinplate@git+https://github.com/cheind/py-thin-plate-spline", "hickle>=5.0",
+CUTIE_REQS = ["cython", "gitpython>=3.1", "thinplate@git+https://github.com/cheind/py-thin-plate-spline@f6995795397118b7d0ac01aecd3f39ffbfad9dee", "hickle>=5.0",
               "tensorboard>=2.11", "numpy>=1.21", "Pillow>=9.5", "scipy>=1.7", "pycocotools>=2.0.7", "tqdm>=4.66.1",
               "gdown>=4.7.1", "einops>=0.6", "hydra-core>=1.3.2", "charset-normalizer>=3.1.0", "easydict", "av>=0.5.2",
               "requests"]
@@ -127,9 +137,22 @@ def _size(url):
         pass
     return None
 
-def download(url, dst, conns):
-    if dst.exists() and dst.stat().st_size > 1000:
+def sha256(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 22), b""):
+            h.update(b)
+    return h.hexdigest()
+
+def ready(p, size):
+    """Already in place: right size (cheap check; the hash was checked when it was downloaded)."""
+    return p.exists() and p.stat().st_size == size
+
+def download(url, dst, conns, digest, size):
+    if ready(dst, size):
         return "já estava baixado"
+    if dst.exists():                              # wrong size: an old or broken copy
+        dst.unlink()
     dst.parent.mkdir(parents=True, exist_ok=True)
     t = time.time()
     aria = shutil.which("aria2c")
@@ -160,6 +183,10 @@ def download(url, dst, conns):
             tmp = dst.with_name(dst.name + ".part")
             _get(url, tmp)
             tmp.replace(dst)
+    got = sha256(dst)
+    if got != digest:                             # corrupted or tampered file: never leave it where code loads it
+        dst.unlink()
+        raise RuntimeError(f"{dst.name}: conteúdo diferente do esperado (sha256 {got[:12]}…); apaguei, rode de novo")
     mb = dst.stat().st_size / 2**20
     dt = max(0.1, time.time() - t)
     return f"{mb:.0f} MB em {dt:.0f}s ({mb / dt:.1f} MB/s)"
@@ -221,28 +248,33 @@ class Setup:
         self.run([py, "-m", "pip", "install", "--resume-retries", "10", *args, *extra], env=env)
 
     def clone(self, key):
+        """Shallow fetch of the pinned commit only (one commit, no history)."""
+        url, rev = REPOS[key]
         d = self.root / DIRS[key]
         if (d / ".git").exists():
-            say(f"  {d.name} já clonado")
+            head = subprocess.run(["git", "-C", str(d), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+            say(f"  {d.name} já baixado" + ("" if head == rev else f" (versão {head[:7]}, a testada é {rev[:7]})"))
             return d
-        self.run(["git", "clone", "--depth", "1", REPOS[key], d])
+        self.run(["git", "init", "-q", d])
+        self.run(["git", "-C", d, "remote", "add", "origin", url])
+        self.run(["git", "-C", d, "fetch", "-q", "--depth", "1", "origin", rev])
+        self.run(["git", "-C", d, "-c", "advice.detachedHead=false", "checkout", "-q", "FETCH_HEAD"])
         return d
 
     def start_downloads(self, keys):
         """Queue every weight file of the plan now, so they download while the packages install."""
-        todo = [(k, url, rel) for k in keys for url, rel in MODELS.get(k, [])
-                if not ((self.root / rel).exists() and (self.root / rel).stat().st_size > 1000)]
+        todo = [(k, m) for k in keys for m in MODELS.get(k, []) if not ready(self.root / m[1], m[3])]
         if not todo:
             return
-        say(f"downloads em paralelo: {', '.join(Path(rel).name for _, _, rel in todo)}")
+        say(f"downloads em paralelo: {', '.join(Path(m[1]).name for _, m in todo)}")
         if self.dry:
             return
         self.store.mkdir(parents=True, exist_ok=True)
         self.pool = ThreadPoolExecutor(max_workers=3)
-        for k, url, rel in todo:
+        for k, (url, rel, digest, size) in todo:
             name = Path(rel).name
-            def job(url=url, name=name):
-                msg = download(url, self.store / name, self.a.connections)
+            def job(url=url, name=name, digest=digest, size=size):
+                msg = download(url, self.store / name, self.a.connections, digest, size)
                 say(f"  [download] {name}: {msg}")
             self.jobs.setdefault(k, []).append(self.pool.submit(job))
 
@@ -253,17 +285,19 @@ class Setup:
                 f.result()
             except Exception as ex:               # noqa: BLE001
                 sys.exit(f"download falhou: {ex}")
-        for url, rel in MODELS[key]:
+        for url, rel, digest, size in MODELS[key]:
             dst = self.root / rel
-            if dst.exists() and dst.stat().st_size > 1000:
+            if ready(dst, size):
                 say(f"  {dst.name} pronto")
                 continue
             if self.dry:
                 say(f"  {dst.name} <- {url}")
                 continue
             src = self.store / dst.name
-            if not src.exists():                  # no background job (e.g. it failed earlier): fetch it now
-                say(f"  [download] {dst.name}: {download(url, src, self.a.connections)}")
+            if not ready(src, size):              # no background job (e.g. it failed earlier): fetch it now
+                say(f"  [download] {dst.name}: {download(url, src, self.a.connections, digest, size)}")
+            if dst.exists():                      # wrong size: an old or broken copy
+                dst.unlink()
             dst.parent.mkdir(parents=True, exist_ok=True)
             try:
                 os.link(src, dst)                 # same drive: no extra disk space
@@ -383,9 +417,10 @@ class Setup:
             return
         # run outside the root (the whisperX/ clone there would shadow the installed package), from a small file
         # so the log shows a readable command instead of the whole snippet
-        script = Path(tempfile.gettempdir()) / "cvw_modelos_fala.py"
-        script.write_text(code, encoding="utf-8")
-        ok = self.run([self.py, script, size, lang], cwd=tempfile.gettempdir(), check=False)
+        with tempfile.TemporaryDirectory(prefix="cvw-") as tmp:     # private folder, removed afterwards
+            script = Path(tmp) / "modelos_fala.py"
+            script.write_text(code, encoding="utf-8")
+            ok = self.run([self.py, script, size, lang], cwd=tmp, check=False)
         self.speech = {"model": size, "lang": lang, "ok": ok}
         if not ok:
             say("  aviso: não deu para baixar os modelos de fala agora; eles serão baixados na primeira transcrição")
@@ -414,6 +449,13 @@ class Setup:
             info["packages"] = {p["name"]: p["version"] for p in json.loads(out or "[]") if p["name"].lower() in want}
         old.write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
         say(f"\nmanifesto: {old}")
+        try:                                      # next runs of the skill find this folder instead of reinstalling
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from workstation import register
+            register(self.root, force=True)
+            say("estação registrada para as próximas execuções")
+        except Exception as ex:                   # noqa: BLE001 - the install itself is fine
+            say(f"aviso: não consegui registrar a estação ({ex})")
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -431,8 +473,9 @@ def main():
     p.add_argument("--lang", default="pt", help="idioma da fala do projeto, para o modelo de alinhamento")
     p.add_argument("--dry-run", action="store_true")
     a = p.parse_args()
-    if not sys.stdout.isatty():                  # log files and pipes: keep the accents readable
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    for stream in (sys.stdout, sys.stderr):      # log files and pipes: keep the accents readable
+        if not stream.isatty():
+            stream.reconfigure(encoding="utf-8", errors="replace")
     only = [s for s in a.only.split(",") if s] or ORDER
     skip = set(s for s in a.skip.split(",") if s)
     bad = [s for s in only + list(skip) if s not in ORDER]

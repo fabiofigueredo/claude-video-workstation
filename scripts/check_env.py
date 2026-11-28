@@ -3,9 +3,10 @@
   python check_env.py [--root D:/IA] [--need-gb 8] [--json]
 
 Confere: Python 3.12, git, ffmpeg (com libx264 e zscale), Node 18+, GPU NVIDIA, espaço em disco,
-plugin HyperFrames e skill ffmpeg do Claude Code, e, se --root for dado, a pilha de IA instalada lá.
+plugin HyperFrames e skill ffmpeg do Claude Code, e a pilha de IA instalada na raiz (--root ou, sem ele, a estação
+registrada por workstation.py).
 """
-import argparse, glob, json, os, re, shutil, subprocess, sys
+import argparse, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 def sh(cmd, timeout=30):
@@ -28,6 +29,11 @@ def main():
     p.add_argument("--json", action="store_true")
     p.add_argument("--need-gb", type=float, help="GB que o plano vai baixar; marca falta de espaço")
     a = p.parse_args()
+    if not a.root:                          # the station registered on an earlier run, if any
+        try:
+            a.root = json.loads((Path.home() / ".claude/claude-video-workstation.json").read_text(encoding="utf-8"))["default"]
+        except (OSError, ValueError, KeyError):
+            pass
     home = Path.home() / ".claude"
     r = {}
     r["python312"] = py312()
@@ -57,20 +63,24 @@ def main():
     r["skill_ffmpeg"] = (home / "skills/ffmpeg/SKILL.md").exists()
     if a.root:
         root = Path(a.root)
-        def has(pat):
-            return bool(glob.glob(str(root / "**" / pat), recursive=True))
+        r["root"] = str(root)
+        def has(rel):                       # known places only: a recursive glob over venvs and caches takes minutes
+            return (root / rel).exists()
         venv = root / "venv-video" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         r["stack"] = {
             "venv_video": venv.exists(),
             "whisperx_repo": (root / "whisperX").exists(),
-            "sam2_ckpt": has("sam2.1_hiera_base_plus.pt"),
-            "cutie_weights": has("cutie-base-mega.pth"),
-            "depth_ckpt": has("depth_anything_v2_vits.pth"),
-            "ben2_ckpt": has("BEN2_Base.pth"),
-            "yunet_onnx": has("face_detection_yunet_*.onnx"),
-            "mediapipe_models": has("blaze_face_short_range.tflite"),
+            "sam2_ckpt": has("sam2/checkpoints/sam2.1_hiera_base_plus.pt"),
+            "cutie_weights": has("Cutie/weights/cutie-base-mega.pth"),
+            "depth_ckpt": has("Depth-Anything-V2/checkpoints/depth_anything_v2_vits.pth"),
+            "ben2_ckpt": has("BEN2/BEN2_Base.pth"),
+            "yunet_onnx": any((root / "models").glob("face_detection_yunet_*.onnx")),
+            "mediapipe_models": has("models/blaze_face_short_range.tflite"),
+            "threejs": has("motion/node_modules/three/package.json"),
             "venv_mediapipe": (root / "venv-mediapipe").exists(),
         }
+    if not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if a.json:
         print(json.dumps(r, indent=2, ensure_ascii=False))
         return

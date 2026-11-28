@@ -23,7 +23,7 @@ Antes de decisões de corte, ritmo ou texto, releia o briefing. Se algo mudar no
 - **Python com torch/GPU:** `{{PYTHON_VIDEO}}`
 - **Python com MediaPipe:** `{{PYTHON_MEDIAPIPE}}`
 - **three.js (motion 3D):** `{{RAIZ}}/motion/node_modules/three`. Cada cena 3D é um projeto do HyperFrames em `work/`, criado a partir de `assets/threejs-cena/` da skill, com `copiar_three.py --root {{RAIZ}}` para levar a biblioteca e os addons para `lib/three/`.
-- **Raiz das ferramentas de IA:** `{{RAIZ}}`. Os repositórios e os pesos ficam aqui; `stack.json` tem as versões.
+- **Estação de vídeo (raiz das ferramentas):** `{{RAIZ}}`, registrada em `~/.claude/claude-video-workstation.json` e compartilhada por todos os projetos desta máquina. Os repositórios, os pesos e os caches ficam aqui; `stack.json` tem as versões. Nunca instale uma segunda cópia em outra pasta.
 - **GPU:** {{GPU}}
 
 ## Cuidados técnicos
