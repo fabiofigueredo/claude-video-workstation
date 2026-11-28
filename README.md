@@ -47,8 +47,8 @@ After that, you edit by talking to Claude: "cut the long pauses", "make it verti
 1. **Workstation check.** Before any question, Claude looks for a workstation folder this skill created earlier (a registry in `~/.claude` plus a quick scan of each disk).
    - **First run:** you are told that one folder will be created on your machine (suggested on the data disk with most free space, e.g. `D:/ClaudeVideo`) to hold the AI tools, models, download caches and three.js. Then the base is installed: ffmpeg, git, Node, Python 3.12, the ffmpeg skill and HyperFrames.
    - **Next runs:** that folder is found and reused. Nothing already there is downloaded again.
-2. **Project folder.** You give the project a name and a place; Claude creates `Brutos/` (raw), `Musica/`, `Graficos/`, `work/` and `Entregas/` (deliveries) and tells you where to drop your footage, music and brand assets.
-3. **Project conversation.** Claude first reads what you dropped in (resolution, fps, duration, HDR, audio), so it does not ask what the files already answer. Then two short rounds of multiple-choice questions: video type, where it will be shown, graphics and motion, speech and image, music and style.
+2. **Project folder.** You give the project a name and a place; Claude creates `Brutos/` (raw), `Musica/`, `Graficos/`, `Referencias/`, `work/` and `Entregas/` (deliveries) and tells you where to drop your footage, music, brand assets and, if you have one, a reference video in the style you want.
+3. **Project conversation.** Claude first reads what you dropped in (resolution, fps, duration, HDR, audio), so it does not ask what the files already answer. A reference video is analysed for cut rhythm and average shot length, with a 12-frame contact sheet for color, framing and text style; Claude tells you what it will take from it and you confirm. Then two short rounds of multiple-choice questions: video type, where it will be shown, graphics and motion, speech and image, music and style.
 4. **Install plan and guided installation.** Your answers become a plan with only what the workstation still lacks, what each item is for in your project and the download size. After you approve, Claude explains each component before installing it. The installer:
    - picks the right PyTorch CUDA build for your GPU;
    - locks versions so later installs cannot silently swap CUDA for CPU;
@@ -81,7 +81,7 @@ The combination YuNet → SAM 2.1 → Cutie → Depth Anything is what makes eff
 SKILL.md                     the playbook Claude follows (Portuguese)
 scripts/workstation.py       finds, creates and registers the workstation folder (reused on later runs)
 scripts/check_env.py         read-only diagnosis, incl. disk space vs. plan
-scripts/new_project.py       creates the project folders; scans what the user dropped in (ffprobe)
+scripts/new_project.py       creates the project folders; scans what the user dropped in; analyses reference videos
 scripts/setup_ai_stack.py    installs the chosen AI components; re-runnable, --dry-run
 scripts/smoke_test.py        real inference test of each component
 references/necessidades.md   maps interview answers to components
@@ -213,8 +213,8 @@ Depois disso, você edita conversando com o Claude: "corta as pausas longas", "d
 1. **Checagem da estação.** Antes de qualquer pergunta, o Claude procura uma pasta de estação criada antes por esta skill (um registro em `~/.claude` e uma olhada rápida em cada disco).
    - **Primeira vez:** você fica sabendo que será criada uma pasta na sua máquina (sugerida no disco de dados com mais espaço, por exemplo `D:/ClaudeVideo`) para guardar as ferramentas de IA, os modelos, os caches de download e o three.js. Depois entra a base: ffmpeg, git, Node, Python 3.12, a skill ffmpeg e o HyperFrames.
    - **Próximas vezes:** essa pasta é encontrada e reaproveitada. Nada do que já está lá é baixado de novo.
-2. **Pasta do projeto.** Você dá um nome e um lugar ao projeto; o Claude cria `Brutos/`, `Musica/`, `Graficos/`, `work/` e `Entregas/` e diz onde colocar os vídeos, as trilhas e os arquivos da marca.
-3. **Conversa sobre o projeto.** O Claude lê primeiro o que você colocou (resolução, fps, duração, HDR, áudio), para não perguntar o que os arquivos já respondem. Depois vêm duas rodadas curtas de perguntas com opções: tipo de vídeo, onde vai passar, grafismo e motion, fala e imagem, trilha e estilo.
+2. **Pasta do projeto.** Você dá um nome e um lugar ao projeto; o Claude cria `Brutos/`, `Musica/`, `Graficos/`, `Referencias/`, `work/` e `Entregas/` e diz onde colocar os vídeos, as trilhas, os arquivos da marca e, se quiser, um vídeo de referência no estilo que você busca.
+3. **Conversa sobre o projeto.** O Claude lê primeiro o que você colocou (resolução, fps, duração, HDR, áudio), para não perguntar o que os arquivos já respondem. O vídeo de referência é analisado (ritmo de cortes, duração média dos planos e uma folha com 12 quadros para cor, enquadramento e textos); o Claude diz o que vai aproveitar dele e você confirma. Depois vêm duas rodadas curtas de perguntas com opções: tipo de vídeo, onde vai passar, grafismo e motion, fala e imagem, trilha e estilo.
 4. **Plano e instalação explicada.** As respostas viram um plano só com o que a estação ainda não tem, dizendo para que serve cada item no seu projeto e quanto ocupa. Com o seu ok, o Claude explica cada componente antes de instalar. O instalador:
    - escolhe o build do PyTorch certo para a sua GPU;
    - trava as versões, para que instalações futuras não troquem CUDA por CPU sem avisar;
@@ -247,7 +247,7 @@ A combinação YuNet → SAM 2.1 → Cutie → Depth Anything é o que permite e
 SKILL.md                     o roteiro que o Claude segue
 scripts/workstation.py       acha, cria e registra a pasta da estação (reaproveitada nas próximas vezes)
 scripts/check_env.py         diagnóstico (só lê), incluindo espaço em disco x plano
-scripts/new_project.py       cria as pastas do projeto; lê o que o usuário colocou nelas (ffprobe)
+scripts/new_project.py       cria as pastas do projeto; lê o que o usuário colocou; analisa vídeos de referência
 scripts/setup_ai_stack.py    instala os componentes de IA escolhidos; pode rodar de novo, tem --dry-run
 scripts/smoke_test.py        teste real de cada componente
 references/necessidades.md   das respostas da conversa aos componentes

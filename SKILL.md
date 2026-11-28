@@ -80,11 +80,12 @@ Pergunte só o nome do projeto e onde criá-lo, numa mensagem curta em texto liv
 python scripts/new_project.py create --dir "<pasta do projeto>"
 ```
 
-O script cria `Brutos/`, `Musica/`, `Graficos/`, `work/` e `Entregas/`, e não apaga nem sobrescreve nada que já exista. Mostre ao usuário o caminho completo e o que vai em cada pasta:
+O script cria `Brutos/`, `Musica/`, `Graficos/`, `Referencias/`, `work/` e `Entregas/`, e não apaga nem sobrescreve nada que já exista. Mostre ao usuário o caminho completo e o que vai em cada pasta:
 
 - `Brutos/`: os vídeos originais da câmera, com subpastas por câmera ou por dia se houver várias;
 - `Musica/`: trilhas e efeitos sonoros;
 - `Graficos/`: logo, fontes, imagens da marca, modelos 3D (`.glb`);
+- `Referencias/` (opcional): um ou mais vídeos no estilo em que ele quer se basear (ritmo de cortes, cor, textos, enquadramento). Se a referência estiver só na internet, ele pode colar os links num arquivo `links.txt` nessa pasta;
 - `work/` e `Entregas/`: ficam para o Claude e para as versões finais; o usuário não precisa mexer nelas.
 
 Peça que ele copie os arquivos agora (ou quando tiver) e avise. Se ele ainda não gravou, siga mesmo assim.
@@ -98,6 +99,16 @@ python scripts/new_project.py scan --dir "<pasta do projeto>"
 ```
 
 O `scan` lê resolução, fps, duração, áudio e HDR (HLG ou PQ, típico de iPhone) de cada vídeo. Use isso para não perguntar o que os arquivos já respondem: quantas câmeras, se há gravação de tela, se há trilha em `Musica/`.
+
+**Referência.** Se houver algo em `Referencias/`, analise antes das perguntas:
+
+```bash
+python scripts/new_project.py reference --dir "<pasta do projeto>"
+```
+
+Para cada vídeo, o script mede os cortes (detecção de cena), a duração média dos planos e grava em `work/referencias/` uma folha com 12 quadros espalhados pelo vídeo. Abra essa imagem e descreva ao usuário, em três ou quatro frases, o que vai aproveitar da referência: ritmo (por exemplo "um corte a cada 2 s"), formato, paleta e contraste, estilo e posição dos textos, enquadramento. Peça que ele confirme ou corrija, porque nem tudo numa referência é o que a pessoa quer copiar. Links em `links.txt` não são baixados: peça que ele descreva o que gosta neles ou que baixe o vídeo para a pasta. Para recriar a estrutura de uma referência plano a plano, o HyperFrames tem a skill `/reverse-any-video`.
+
+Se a pasta estiver vazia, pergunte na rodada 2 se ele tem uma referência (opcional) e lembre que pode colocá-la em `Referencias/` a qualquer momento.
 
 Depois entenda o que o usuário vai produzir. As respostas definem o que falta instalar e o briefing. Faça no máximo duas rodadas curtas e aceite "não sei ainda", recomendando um padrão.
 
@@ -123,7 +134,7 @@ Depois entenda o que o usuário vai produzir. As respostas definem o que falta i
 - **Quais efeitos com IA:** só se marcou "efeitos com IA". Pergunte quais de fato (múltipla escolha): recorte da pessoa e texto atrás dela; desfoque de fundo realista; recorte em fotos e miniaturas. Cada um puxa componentes diferentes, e o que ficar de fora pode ser instalado depois em poucos minutos.
 - **Idioma da fala:** só se o plano tiver WhisperX. O modelo de alinhamento do idioma é baixado na instalação (padrão: português).
 - **Trilha musical:** sim, não ou ainda não sei. Se for sim, peça os arquivos em `Musica/` e registre no briefing.
-- **Estilo ou referência:** cores, fonte, um vídeo de exemplo. É opcional e vai para o briefing.
+- **Estilo ou referência:** só se `Referencias/` estiver vazia. Cores, fonte, um vídeo de exemplo (que pode ir para `Referencias/`). É opcional e vai para o briefing.
 
 **Montar o plano.** Traduza as respostas em componentes com `references/necessidades.md`. Mostre o plano ao usuário numa tabela curta, com componente, para que serve no projeto dele e tamanho aproximado do download. Marque o que a estação já tem (lista `componentes` do `find`): isso não é baixado de novo. Peça confirmação antes de seguir. Ele pode tirar ou pôr itens.
 
@@ -199,6 +210,7 @@ As pastas já existem desde a etapa 2. Agora acrescente os dois arquivos de text
   Brutos/       originais, nunca editar aqui (subpastas por câmera ou dia se houver várias)
   Musica/       trilhas
   Graficos/     logos, fontes, imagens da marca
+  Referencias/  vídeos de referência (opcional); a análise fica em work/referencias/
   work/         scripts, segmentos, renders intermediários
   Entregas/     versões finais
   CLAUDE.md     de assets/CLAUDE.projeto.md

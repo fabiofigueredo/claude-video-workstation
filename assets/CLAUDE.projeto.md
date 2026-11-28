@@ -6,6 +6,7 @@
 - **Material bruto:** {{MATERIAL}} ({{DETALHES_TECNICOS_DOS_BRUTOS}})
 - **O vídeo precisa de:** {{NECESSIDADES}}
 - **Estilo / referências:** {{ESTILO}}
+- **O que aproveitar da referência:** {{REFERENCIA}} (vídeos em `Referencias/`, análise e folha de quadros em `work/referencias/`; escreva "nenhuma" se não houver)
 - **Observações:** {{OBSERVACOES}}
 
 Antes de decisões de corte, ritmo ou texto, releia o briefing. Se algo mudar no projeto, atualize esta seção.
@@ -14,6 +15,7 @@ Antes de decisões de corte, ritmo ou texto, releia o briefing. Se algo mudar no
 - `Brutos/`: originais. Nunca sobrescrever.
 - `Musica/`: trilhas.
 - `Graficos/`: logo, fontes e imagens da marca.
+- `Referencias/`: vídeos de referência de estilo. Servem de guia de ritmo, cor e texto; nunca entram no vídeo final.
 - `work/`: scripts, segmentos e renders intermediários.
 - `Entregas/`: versões finais, nomeadas como `{{NOME_DO_PROJETO}} - vN (descrição).mp4`.
 

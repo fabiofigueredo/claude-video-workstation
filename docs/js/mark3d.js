@@ -47,7 +47,7 @@ export function createMark(canvas, opts = {}) {
   });
   geo.center();
   const body = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({
-    color: 0x1a1512, metalness: 0.85, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25,
+    color: 0x111a19, metalness: 0.85, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25,
   }));
   group.add(body);
 
@@ -58,7 +58,7 @@ export function createMark(canvas, opts = {}) {
   group.add(ring);
 
   const dots = new THREE.Group();
-  const dotMat = new THREE.MeshStandardMaterial({ color: 0xf6efe6, metalness: 0.3, roughness: 0.4 });
+  const dotMat = new THREE.MeshStandardMaterial({ color: 0xeef6f5, metalness: 0.3, roughness: 0.4 });
   for (let i = 0; i < 3; i++) {
     const d = new THREE.Mesh(new THREE.SphereGeometry(0.09, 24, 16), dotMat);
     d.userData.phase = (i * 2 * Math.PI) / 3;

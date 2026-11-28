@@ -7,6 +7,7 @@ Abra o Claude Code **dentro desta pasta**. Ele lê o `CLAUDE.md` e já sabe do q
 - **Peça prévia antes do render final.** Por exemplo, "me mostra 3 quadros desse plano", "gera uma versão em baixa resolução" ou "quanto tempo vai levar?".
 - **Dê retorno concreto.** Por exemplo, "o texto está pequeno para o celular", "a câmera está torta, usa a prateleira como referência" ou "corta 2 s antes".
 - **Os brutos nunca são alterados.** Tudo é gerado em `work/` e `Entregas/`, então dá para voltar atrás.
+- **Use referências.** Coloque em `Referencias/` um vídeo no estilo que você quer e peça, por exemplo, "segue o ritmo de cortes da referência" ou "usa legendas no estilo da referência". Pode trocar ou acrescentar referências a qualquer momento.
 
 ## O que você tem instalado e como pedir
 <!-- Quem gera este arquivo deve manter só as seções dos componentes instalados e adaptar os exemplos ao tipo de vídeo. -->
