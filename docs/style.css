@@ -210,7 +210,9 @@ footer { padding: 0 var(--pad) var(--pad); }
 }
 @media (max-width: 640px) {
   .hero { height: 78vh; min-height: 520px; }
-  .hero-title { font-size: 15vw; white-space: normal; line-height: .9; transform: translateY(-50%); }
+  /* stacked on phones: title in the dark upper band, 3D mark in its own area below it, never on top of the words */
+  .hero-title { font-size: 15vw; white-space: normal; line-height: .9; top: 96px; transform: none; }
+  .hero canvas { top: calc(96px + 30vw); height: calc(100% - 96px - 30vw - 136px); }
   .foot-big { white-space: normal; font-size: 19vw; }
   .hero-foot { flex-direction: column; align-items: flex-start; }
   .nav-r .btn.ghost { padding: 0 10px; }

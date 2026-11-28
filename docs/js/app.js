@@ -71,7 +71,7 @@ document.getElementById("copy").addEventListener("click", async (e) => {
 const canvas = document.getElementById("hero3d");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 import("./mark3d.js?v=6").then(({ createMark }) => {
-  const mark = createMark(canvas, { distance: innerWidth < 640 ? 12.5 : 9.5 });
+  const mark = createMark(canvas, { distance: innerWidth < 640 ? 8.4 : 9.5   /* phones: the mark has its own area below the title */ });
   const fit = () => { const r = canvas.getBoundingClientRect(); mark.resize(r.width, r.height); };
   fit(); addEventListener("resize", fit);
   let visible = true;
