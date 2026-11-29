@@ -97,9 +97,9 @@ docs/                        project site (GitHub Pages) with the demo video
 ### Requirements
 
 - Claude Code (CLI, desktop app or IDE extension).
-- Windows 10/11, Linux or macOS.
+- Windows 10/11, Linux or macOS (Apple silicon for the AI components; Intel Macs get everything except the PyTorch-based models).
 - Disk space depends on the plan: **under 2 GB** for cuts, text and 3D motion, **up to ~20 GB** with every AI component.
-- An NVIDIA GPU with 4 GB+ is recommended for AI effects on video. Cuts, text, captions and vertical reframing work without one. Pascal cards (GTX 10xx) are supported via the CUDA 12.6 build.
+- An NVIDIA GPU with 4 GB+ is recommended for AI effects on video. Cuts, text, captions and vertical reframing work without one. Pascal cards (GTX 10xx) are supported via the CUDA 12.6 build. On a Mac with Apple silicon (M1 or newer) the models run on the chip's GPU through PyTorch's MPS backend (new; slower than a dedicated NVIDIA card).
 
 ### Installation
 
@@ -263,9 +263,9 @@ docs/                        site do projeto (GitHub Pages) com o vídeo de exem
 ### Requisitos
 
 - Claude Code (CLI, app desktop ou extensão de IDE).
-- Windows 10/11, Linux ou macOS.
+- Windows 10/11, Linux ou macOS (chip Apple para os componentes de IA; Mac Intel tem tudo menos os modelos que usam PyTorch).
 - O espaço depende do plano: **menos de 2 GB** para cortes, textos e motion 3D, **até ~20 GB** com todos os componentes de IA.
-- GPU NVIDIA com 4 GB ou mais, recomendada para efeitos de IA em vídeo. Cortes, textos, legendas e reenquadramento vertical funcionam sem ela. Placas Pascal (GTX 10xx) são suportadas pelo build CUDA 12.6.
+- GPU NVIDIA com 4 GB ou mais, recomendada para efeitos de IA em vídeo. Cortes, textos, legendas e reenquadramento vertical funcionam sem ela. Placas Pascal (GTX 10xx) são suportadas pelo build CUDA 12.6. Num Mac com chip Apple (M1 ou mais novo), os modelos rodam na GPU do chip pelo backend MPS do PyTorch (suporte novo; mais lento que uma NVIDIA dedicada).
 
 ### Instalação
 

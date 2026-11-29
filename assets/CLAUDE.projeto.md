@@ -29,7 +29,10 @@ Antes de decisões de corte, ritmo ou texto, releia o briefing. Se algo mudar no
 - **GPU:** {{GPU}}
 
 ## Cuidados técnicos
-- Em qualquer `pip install` no venv de vídeo, use `-c {{RAIZ}}/pin.txt`. Sem isso, o torch CUDA vira CPU.
+- Em qualquer `pip install` no venv de vídeo, use `-c {{RAIZ}}/pin.txt`. Sem isso, o pip troca o torch instalado por outro sem avisar.
+- **Onde os modelos rodam:** nunca escreva `"cuda"` fixo. Comece os scripts de IA com `sys.path.insert(0, r"{{SKILL_DIR}}/scripts")` e `from cvw_device import device, empty_cache, load_cutie`, e use `dev = device()` (`cuda` numa NVIDIA, `mps` num Mac com chip Apple, senão `cpu`). Importar o `cvw_device` antes do torch já liga `PYTORCH_ENABLE_MPS_FALLBACK=1` no Mac.
+- **Cutie:** monte com `load_cutie(<caminho de cutie-base-mega.pth>)`, não com `get_default_model()`: este chama `.cuda()` e só funciona em NVIDIA.
+- Entre planos, libere a memória de vídeo com `empty_cache(dev)`.
 - **Componente que falta:** se um pedido precisar de algo fora da lista instalada (por exemplo `depth` para desfoque de fundo), avise o usuário, diga o tamanho do download e, com o ok dele, rode `py -3.12 {{SKILL_DIR}}/scripts/setup_ai_stack.py --root {{RAIZ}} --only <componente>`. Depois teste com `smoke_test.py --only <componente>` e atualize a lista acima.
 - Não rode scripts de dentro de `{{RAIZ}}`, porque a pasta `sam2/` esconde o pacote.
 - Entre o SAM2 e o Cutie no mesmo processo, use `GlobalHydra.instance().clear()`.

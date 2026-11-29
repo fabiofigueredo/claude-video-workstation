@@ -115,3 +115,25 @@ A cena está usando `requestAnimationFrame`, `THREE.Clock`, `performance.now()` 
 
 **Quadros pretos ou transparentes demais.**
 Crie o `WebGLRenderer` com `preserveDrawingBuffer: true` e `alpha: true`, e chame `renderer.render()` dentro do `renderAt(t)`. Se usar bloom, um único pixel NaN escurece o quadro inteiro: limite valores que podem dividir por zero.
+
+## Mac com chip Apple (MPS)
+
+Suporte novo. Os itens abaixo vêm do código e da documentação de cada projeto; serão confirmados (ou corrigidos) conforme a skill rodar em Macs de verdade.
+
+**`NotImplementedError: The operator ... is not currently implemented for the MPS device`.**
+Alguma operação ainda não existe na GPU da Apple. Com `PYTORCH_ENABLE_MPS_FALLBACK=1` ela roda na CPU e o resto segue na GPU. Importar `cvw_device` (pasta `scripts/` da skill) antes do torch já liga isso; num script solto, defina a variável antes de `import torch`.
+
+**`TypeError: Cannot convert a MPS Tensor to float64 dtype`.**
+A GPU da Apple não tem float64. Converta com `.float()` (ou `np.float32`) antes de mandar o tensor para `mps`.
+
+**Cutie: `AssertionError: Torch not compiled with CUDA enabled`.**
+O `get_default_model()` do Cutie chama `.cuda()`. Monte com `load_cutie()` do `cvw_device.py`, que faz o mesmo no aparelho certo (e também resolve máquinas só com CPU).
+
+**`opencv-python` não instala no macOS antigo.**
+A versão 5.1 só tem pacote pronto para macOS 15 ou mais novo. Num macOS anterior, rode o instalador com `--opencv` apontando para uma versão 4.x com pacote para o seu sistema (a 4.x também tem `FaceDetectorYN`).
+
+**Mac com processador Intel.**
+O PyTorch não publica mais versões para ele. O instalador para com uma mensagem; yunet, mediapipe e threejs funcionam normalmente.
+
+**O WhisperX não usa a GPU do Mac.**
+É esperado: o faster-whisper (CTranslate2) não tem backend Metal. A transcrição roda na CPU com `compute_type="int8"`, que nos chips Apple costuma ficar na ordem do tempo real do áudio.

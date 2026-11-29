@@ -45,7 +45,7 @@ Abra o Claude Code **dentro desta pasta**. Ele lê o `CLAUDE.md` e já sabe do q
 - "faz uma capa com a pessoa recortada sobre a cor da marca"
 
 ## Quanto tempo as coisas levam
-Cortes, cor e áudio levam de segundos a poucos minutos. Animações de texto e cenas 3D levam alguns minutos. Os efeitos de IA em vídeo são os mais lentos: cerca de 1–2 min por plano de 4 s numa GPU de entrada. Para muitos planos, o Claude roda em segundo plano e avisa quando terminar.
+Cortes, cor e áudio levam de segundos a poucos minutos. Animações de texto e cenas 3D levam alguns minutos. Os efeitos de IA em vídeo são os mais lentos: cerca de 1–2 min por plano de 4 s numa GPU NVIDIA de entrada, e mais num Mac. Para muitos planos, o Claude roda em segundo plano e avisa quando terminar.
 
 ## Precisa de mais alguma ferramenta?
 Peça: "roda a skill claude-video-workstation de novo e instala também X". Ela instala só o que falta.

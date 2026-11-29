@@ -1,7 +1,7 @@
-"""Instala a pilha de IA para edição de vídeo (Windows / Linux, GPU NVIDIA opcional).
+"""Instala a pilha de IA para edição de vídeo (Windows / Linux / macOS; GPU NVIDIA ou chip Apple, opcional).
 
 Componentes (cada um pode ser escolhido com --only / --skip):
-  torch      PyTorch + torchvision + torchaudio, build CUDA certo para a GPU (ou CPU)
+  torch      PyTorch + torchvision + torchaudio, build CUDA certo para a GPU NVIDIA, MPS no Mac com chip Apple, ou CPU
   whisperx   transcrição com tempo por palavra (WhisperX, inclui faster-whisper) + modelo de fala do idioma
   sam2       segmentação por prompt (SAM 2.1, checkpoint base_plus)
   cutie      propagação de máscara em vídeo (Cutie, pesos base-mega)
@@ -16,7 +16,7 @@ Uso:
   python setup_ai_stack.py --root D:/IA                 # tudo
   python setup_ai_stack.py --root D:/IA --dry-run       # só mostra o que faria
   python setup_ai_stack.py --root D:/IA --only sam2,cutie
-  python setup_ai_stack.py --root D:/IA --cuda cu126    # força o build do torch
+  python setup_ai_stack.py --root D:/IA --cuda cu126    # força o build do torch (cu126 | cu128 | cpu | mps)
   python setup_ai_stack.py --root D:/IA --only whisperx --whisper-model large-v3 --lang en
 
 Para ser rápido:
@@ -36,6 +36,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 WIN = platform.system() == "Windows"
+MAC = platform.system() == "Darwin"
+APPLE_SILICON = MAC and platform.machine() == "arm64"
 UA = {"User-Agent": "claude-video-workstation"}
 TORCH = {"torch": "2.8.0", "torchvision": "0.23.0", "torchaudio": "2.8.0"}
 # each repository is fetched at a fixed commit (tested together), not at whatever its main branch has today
@@ -82,7 +84,7 @@ ORDER = ["torch", "whisperx", "sam2", "cutie", "depth", "ben2", "opencv", "yunet
 THREE_VERSION = "0.187.0"
 # one line per step, printed before it runs, so the person installing knows what each piece is for
 DESC = {
-    "torch": "PyTorch: o motor que roda os modelos de IA na placa de vídeo",
+    "torch": "PyTorch: o motor que roda os modelos de IA na placa de vídeo (ou na GPU do chip Apple)",
     "whisperx": "WhisperX: transcreve a fala com o tempo de cada palavra (legendas, cortes pela fala)",
     "sam2": "SAM 2.1: recorta uma pessoa ou objeto a partir de um clique ou do rosto detectado",
     "cutie": "Cutie: segue o recorte pelo vídeo inteiro, quadro a quadro, sem tremer",
@@ -306,8 +308,17 @@ class Setup:
             say(f"  {dst.name} pronto")
 
     # ---------- steps ----------
+    def apple(self):
+        """Chip name on a Mac with Apple silicon (its GPU runs PyTorch through MPS), else None"""
+        if not APPLE_SILICON:
+            return None
+        out = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip()
+        return out or "Apple silicon"
+
     def gpu(self):
         """(name, compute capability) of the first NVIDIA GPU, or None"""
+        if MAC:                                  # no NVIDIA driver on current Macs
+            return None
         try:
             out = subprocess.run(["nvidia-smi", "--query-gpu=name,compute_cap", "--format=csv,noheader"],
                                  capture_output=True, text=True, timeout=20).stdout.strip().splitlines()
@@ -323,21 +334,27 @@ class Setup:
             self.run([self.py, "-m", "pip", "install", "-q", "--upgrade", "pip"])   # --resume-retries needs pip 25+
 
     def step_torch(self):
-        g = self.gpu()
+        if MAC and not APPLE_SILICON:
+            sys.exit("o PyTorch não tem mais versão para Mac com processador Intel; os itens de IA com torch "
+                     "(whisperx, sam2, cutie, depth, ben2) não rodam nesta máquina. yunet, mediapipe e threejs funcionam.")
+        g, chip = self.gpu(), self.apple()
         flavor = self.a.cuda
         if flavor == "auto":
             # torch 2.8 cu128 wheels dropped Pascal (GTX 10xx, sm_61) and older; cu126 still ships them
-            flavor = "cpu" if g is None else ("cu126" if g[1] < 7.0 else "cu128")
-        say(f"  GPU: {g[0] + ' (sm_' + str(g[1]).replace('.', '') + ')' if g else 'nenhuma NVIDIA'} -> torch {flavor}")
+            flavor = "mps" if chip else "cpu" if g is None else ("cu126" if g[1] < 7.0 else "cu128")
+        where = (f"{chip} (GPU do chip via MPS)" if chip else
+                 g[0] + " (sm_" + str(g[1]).replace(".", "") + ")" if g else "nenhuma NVIDIA")
+        say(f"  GPU: {where} -> torch {flavor}")
         self.ensure_venv()
-        suffix = "" if flavor == "cpu" else f"+{flavor}"
+        # on macOS the regular PyPI wheels already carry the MPS (Metal) backend; there is no separate index
+        suffix = "" if flavor in ("cpu", "mps") else f"+{flavor}"
         pins = "\n".join(f"{k}=={v}{suffix}" for k, v in TORCH.items()) + "\n"
         if not self.dry:
             self.pin.write_text(pins)
+        index = [] if MAC else ["--index-url", f"https://download.pytorch.org/whl/{'cpu' if flavor == 'mps' else flavor}"]
         # setuptools stays in the venv so SAM2 can be built without an isolated build env
         # (the PyTorch index has setuptools but not wheel; wheel comes from PyPI in step_sam2)
-        self.pip(*[f"{k}=={v}" for k, v in TORCH.items()], "setuptools", "--index-url",
-                 f"https://download.pytorch.org/whl/{flavor}", pin=False)
+        self.pip(*[f"{k}=={v}" for k, v in TORCH.items()], "setuptools", *index, pin=False)
 
     def step_whisperx(self):
         d = self.clone("whisperx")
@@ -430,7 +447,7 @@ class Setup:
             return
         info = {"root": str(self.root), "python_video": str(self.py), "python_mediapipe": str(self.mppy),
                 "threejs": str(self.root / "motion/node_modules/three") if (self.root / "motion/node_modules/three").exists() else None,
-                "gpu": self.gpu(), "steps": self.done, "cache": str(self.cache), "weights": str(self.store)}
+                "gpu": self.gpu() or self.apple(), "steps": self.done, "cache": str(self.cache), "weights": str(self.store)}
         if self.speech:
             info["speech_models"] = self.speech
         old = self.root / "stack.json"
@@ -462,7 +479,7 @@ def main():
     p.add_argument("--root", required=True, help="pasta onde tudo fica (repos, modelos, venvs)")
     p.add_argument("--only", default="", help="lista separada por vírgula: " + ",".join(ORDER))
     p.add_argument("--skip", default="")
-    p.add_argument("--cuda", default="auto", help="auto | cu126 | cu128 | cpu")
+    p.add_argument("--cuda", default="auto", help="auto | cu126 | cu128 | cpu | mps (Mac com chip Apple)")
     p.add_argument("--opencv", default="5.1.0.95", help="versão do opencv-python")
     p.add_argument("--three", default=THREE_VERSION, help="versão do three.js")
     p.add_argument("--python", default=sys.executable, help="Python 3.12 usado para criar os venvs")

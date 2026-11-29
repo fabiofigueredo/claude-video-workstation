@@ -74,11 +74,11 @@ Adapte os exemplos ao tipo de vídeo do usuário em vez de repetir este texto.
 
 ## PyTorch (torch)
 
-**O que é:** a base que faz os modelos de IA rodarem, de preferência na placa de vídeo (GPU NVIDIA).
+**O que é:** a base que faz os modelos de IA rodarem, de preferência na placa de vídeo (GPU NVIDIA) ou, no Mac, na GPU do chip Apple.
 
 **Para que serve:** o usuário não usa diretamente. É o "motor" do WhisperX, SAM2, Cutie, Depth Anything e BEN2.
 
-**Precisa:** GPU NVIDIA para velocidade. Sem ela roda em CPU, bem mais devagar.
+**Precisa:** GPU NVIDIA para velocidade máxima (build CUDA). Num Mac com chip Apple (M1 ou mais novo), roda na GPU do chip pelo MPS, mais devagar que uma NVIDIA dedicada. Sem nenhuma das duas, roda em CPU, bem mais devagar. Mac com processador Intel não tem mais PyTorch.
 
 ---
 

@@ -144,7 +144,13 @@ Se o plano tiver IA, confira o espaço antes de instalar:
 python scripts/check_env.py --root <raiz> --need-gb <GB do que falta>
 ```
 
-Se o disco da raiz não tiver espaço (linha `disk_enough` marcada com `--`), pare e combine com o usuário. Um download que acaba o disco no meio deixa o ambiente pela metade. Sem GPU NVIDIA, os efeitos de IA em vídeo rodam em CPU e ficam muito lentos (horas por minuto de vídeo). Diga isso claramente e deixe o usuário decidir se mantém esses itens.
+Se o disco da raiz não tiver espaço (linha `disk_enough` marcada com `--`), pare e combine com o usuário. Um download que acaba o disco no meio deixa o ambiente pela metade.
+
+Onde os modelos vão rodar (linha `gpu` do `check_env.py`):
+
+- **GPU NVIDIA:** caminho mais rápido, com o build CUDA do PyTorch.
+- **Mac com chip Apple (M1 ou mais novo):** os modelos rodam na GPU do chip pelo MPS, o backend Metal do PyTorch. Os efeitos de IA funcionam, mais devagar que numa NVIDIA dedicada. O WhisperX transcreve na CPU, que nesses chips é rápida o bastante. Mac com processador Intel não tem mais PyTorch: só os itens sem torch (yunet, mediapipe, threejs) funcionam.
+- **Nenhuma das duas:** os efeitos de IA em vídeo rodam em CPU e ficam muito lentos (horas por minuto de vídeo). Diga isso claramente e deixe o usuário decidir se mantém esses itens.
 
 ## 4. Instalação explicada
 
@@ -163,6 +169,8 @@ py -3.12 scripts/setup_ai_stack.py --root <raiz> --only <lista do plano> --lang 
 py -3.12 scripts/setup_ai_stack.py --root <raiz> --only <lista do plano> --lang <idioma>             # em segundo plano
 ```
 
+No macOS e no Linux, troque `py -3.12` por `python3.12`.
+
 - **Componentes:** `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `opencv`, `yunet`, `mediapipe`, `threejs`. O `torch` entra quando houver `whisperx`, `sam2`, `cutie`, `depth` ou `ben2`; o `opencv` entra quando houver `yunet`, `sam2`, `cutie`, `depth` ou `ben2`. O script inclui essas bases sozinho e avisa. O plano leve (vertical seguindo o rosto: `yunet`, `mediapipe`) não baixa o torch.
 - **Velocidade:** o tempo é quase todo download (o torch CUDA tem 2,9 GB). Diga ao usuário uma estimativa a partir do total do plano e da internet dele (a 5 MB/s, 1 GB leva ~3,5 min). O script:
   - instala com o uv (vários pacotes em paralelo), refazendo com o pip qualquer passo em que o uv falhe;
@@ -172,7 +180,7 @@ py -3.12 scripts/setup_ai_stack.py --root <raiz> --only <lista do plano> --lang 
 - **Reaproveitar downloads:** pacotes ficam em `<raiz>/cache` e pesos em `<raiz>/downloads`. Para outra máquina, copie essas duas pastas para a nova raiz antes de rodar o script; quase nada vem da internet.
 - **three.js:** vai para `<raiz>/motion/node_modules/three` via npm e não usa Python nem CUDA. Ele roda no WebGL do navegador que o HyperFrames usa para renderizar.
 - **Mensagens do script:** antes de cada passo, o script imprime uma linha dizendo para que o componente serve. Use-a como deixa para a explicação.
-- **Build do PyTorch:** o script escolhe pela GPU. Compute capability < 7.0 (GTX 10xx) usa `cu126`, porque o `cu128` não a suporta mais. GPUs mais novas usam `cu128`; sem GPU, `cpu`. Para forçar, use `--cuda`.
+- **Build do PyTorch:** o script escolhe pela GPU. Compute capability < 7.0 (GTX 10xx) usa `cu126`, porque o `cu128` não a suporta mais. GPUs mais novas usam `cu128`. No Mac com chip Apple usa `mps` (o pacote normal do PyPI, que já traz o backend Metal). Sem GPU, `cpu`. Para forçar, use `--cuda`.
 - **Trava de versões:** depois, todo `pip install` no venv de vídeo deve usar `-c <raiz>/pin.txt`. Sem isso, o pip troca o torch CUDA por um de CPU sem avisar.
 - **Rodar de novo:** pode. O script pula o que já está pronto e retoma downloads interrompidos.
 - **Segurança:** os repositórios vêm num commit fixo, já testado, e cada arquivo de pesos é conferido pelo SHA-256 antes de ser usado. Se um download chegar diferente do esperado, o script apaga o arquivo e para com uma mensagem.
@@ -228,6 +236,7 @@ As pastas já existem desde a etapa 2. Agora acrescente os dois arquivos de text
   - fundo transparente, para sobrepor ao vídeo.
 
   Depois de escrever a cena, rode `python copiar_three.py --root <raiz>` na pasta dela. O script copia o three.js e os addons que a cena importa (`GLTFLoader`, `TextGeometry`, `FontLoader`, `RoundedBoxGeometry`…), e com isso o render não depende de internet e a versão não muda no meio do projeto. Ele precisa ser rodado de novo quando a cena passar a importar outro addon.
+- **Onde os modelos rodam:** os scripts do projeto não escrevem `"cuda"` fixo. Eles usam `scripts/cvw_device.py` desta skill (`device()` devolve `cuda`, `mps` ou `cpu`), e o `CLAUDE.md` do projeto registra isso. Assim o mesmo pedido funciona numa NVIDIA, num Mac com chip Apple ou só na CPU.
 - **Preenchimento:** troque todos os marcadores `{{...}}` dos dois modelos. `{{SKILL_DIR}}` é a pasta desta skill (normalmente `~/.claude/skills/claude-video-workstation`), com o caminho completo.
 
 ## 7. Fechamento

@@ -2,14 +2,18 @@
 
 Rode com o Python do venv de vídeo e aponte para a pasta raiz usada na instalação:
   <root>/venv-video/Scripts/python smoke_test.py --root <root>          (Windows)
-  <root>/venv-video/bin/python     smoke_test.py --root <root>          (Linux)
+  <root>/venv-video/bin/python     smoke_test.py --root <root>          (Linux e macOS)
 three.js usa o Node, então pode ser testado com qualquer Python:  python smoke_test.py --root <root> --only threejs
 MediaPipe fica em outro venv:  <root>/venv-mediapipe/.../python smoke_test.py --root <root> --only mediapipe
 
 Não rode de dentro da pasta raiz: a pasta sam2/ ali faz sombra no pacote sam2 instalado.
+Os modelos rodam onde a máquina permite: GPU NVIDIA (cuda), GPU do chip Apple (mps) ou CPU (veja cvw_device.py).
 Imprime uma linha OK/FALHOU por componente e sai com código 1 se algo falhar.
 """
 import argparse, fnmatch, os, sys, time, traceback
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cvw_device import device, describe, empty_cache, load_cutie   # noqa: E402 - also turns on the MPS fallback
 
 # folders that never hold the weights the tests look for; skipping them keeps the search to a second
 # (<root>/downloads holds a copy of each weight, hard-linked into the repo folders, but the tests need the copy inside
@@ -28,10 +32,9 @@ def find(root, pattern):
 
 def t_torch(root):
     import torch
-    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    dev = device()
     x = torch.randn(256, 256, device=dev) @ torch.randn(256, 256, device=dev)
-    name = torch.cuda.get_device_name(0) if dev == "cuda" else "CPU"
-    return f"torch {torch.__version__} em {name} ({float(x.abs().mean()):.2f})"
+    return f"torch {torch.__version__} em {describe(dev)} ({float(x.abs().mean()):.2f})"
 
 def t_whisperx(root):
     import whisperx, faster_whisper  # noqa: F401 - models download on first real use
@@ -41,7 +44,7 @@ def t_sam2(root):
     import numpy as np, torch
     from sam2.build_sam import build_sam2
     from sam2.sam2_image_predictor import SAM2ImagePredictor
-    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    dev = device()
     ck = find(root, "sam2.1_hiera_base_plus.pt")
     pred = SAM2ImagePredictor(build_sam2("configs/sam2.1/sam2.1_hiera_b+.yaml", ck, device=dev))
     img = np.zeros((256, 256, 3), np.uint8); img[64:192, 64:192] = 255
@@ -49,20 +52,13 @@ def t_sam2(root):
     m, s, _ = pred.predict(point_coords=np.array([[128, 128]]), point_labels=np.array([1]), multimask_output=False)
     from hydra.core.global_hydra import GlobalHydra
     GlobalHydra.instance().clear()          # Cutie also uses hydra; without this it refuses to start
-    return f"máscara {int(m[0].sum())} px, score {float(s[0]):.2f}"
+    empty_cache(dev)
+    return f"máscara {int(m[0].sum())} px, score {float(s[0]):.2f} em {dev}"
 
 def t_cutie(root):
     import torch
-    from hydra.core.global_hydra import GlobalHydra
-    GlobalHydra.instance().clear()
-    cdir = os.path.dirname(find(root, "cutie-base-mega.pth"))      # <root>/Cutie/weights
-    cwd = os.getcwd(); os.chdir(os.path.dirname(cdir))             # get_default_model reads ./weights
-    try:
-        from cutie.utils.get_default_model import get_default_model
-        from cutie.inference.inference_core import InferenceCore
-        model = get_default_model()
-    finally:
-        os.chdir(cwd)
+    from cutie.inference.inference_core import InferenceCore
+    model = load_cutie(find(root, "cutie-base-mega.pth"))         # get_default_model() only works on NVIDIA
     proc = InferenceCore(model, cfg=model.cfg)
     dev = next(model.parameters()).device
     img = torch.rand(3, 128, 128, device=dev); mask = torch.zeros(128, 128, device=dev); mask[32:96, 32:96] = 1
@@ -76,18 +72,19 @@ def t_depth(root):
     from depth_anything_v2.dpt import DepthAnythingV2
     m = DepthAnythingV2(encoder="vits", features=64, out_channels=[48, 96, 192, 384])
     m.load_state_dict(torch.load(find(root, "depth_anything_v2_vits.pth"), map_location="cpu"))
-    m = m.to("cuda" if torch.cuda.is_available() else "cpu").eval()
-    d = m.infer_image(np.random.randint(0, 255, (240, 320, 3), np.uint8), 266)
-    return f"mapa de profundidade {d.shape}"
+    dev = device()
+    m = m.to(dev).eval()
+    d = m.infer_image(np.random.randint(0, 255, (240, 320, 3), np.uint8), 266)    # picks cuda/mps/cpu itself
+    return f"mapa de profundidade {d.shape} em {dev}"
 
 def t_ben2(root):
     import torch
     from PIL import Image
     from ben2 import BEN_Base
-    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    dev = device()
     m = BEN_Base().to(dev).eval(); m.loadcheckpoints(find(root, "BEN2_Base.pth"))
     out = m.inference(Image.new("RGB", (256, 256), (120, 160, 200)))
-    return f"recorte {out.size} {out.mode}"
+    return f"recorte {out.size} {out.mode} em {dev}"
 
 def t_opencv(root):
     import cv2
