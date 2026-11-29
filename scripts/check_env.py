@@ -2,7 +2,7 @@
 
   python check_env.py [--root D:/IA] [--need-gb 8] [--json]
 
-Confere: Python 3.12, git, ffmpeg (com libx264 e zscale), Node 18+, GPU NVIDIA, espaço em disco,
+Confere: Python 3.12, git, ffmpeg (com libx264 e zscale), Node 18+, GPU (NVIDIA ou chip Apple), espaço em disco,
 plugin HyperFrames e skill ffmpeg do Claude Code, e a pilha de IA instalada na raiz (--root ou, sem ele, a estação
 registrada por workstation.py).
 """
@@ -48,6 +48,9 @@ def main():
     r["node_ok"] = bool(nv and int(re.sub(r"\D", "", nv.split(".")[0]) or 0) >= 18)
     g = sh(["nvidia-smi", "--query-gpu=name,compute_cap,memory.total,driver_version", "--format=csv,noheader"])
     r["gpu"] = g.splitlines()[0] if g and "failed" not in g.lower() and "not" not in g.lower() else None
+    if not r["gpu"] and sys.platform == "darwin" and os.uname().machine == "arm64":
+        chip = sh(["sysctl", "-n", "machdep.cpu.brand_string"]) or "Apple silicon"
+        r["gpu"] = f"{chip} (GPU do chip, PyTorch via MPS)"     # no CUDA on Macs; MPS runs the same models
     if a.root:
         drive = Path(a.root).anchor or "/"
         free = round(shutil.disk_usage(drive).free / 2**30, 1)

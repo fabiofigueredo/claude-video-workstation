@@ -35,15 +35,23 @@ def is_station(d):
 def drives():
     if WIN:
         return [Path(f"{c}:/") for c in string.ascii_uppercase if os.path.exists(f"{c}:/")]
-    out = [Path("/")]
+    # macOS / Linux: the home folder (the system disk's root is not writable on macOS) plus mounted data disks;
+    # /Volumes/Macintosh HD is only a link back to "/", so volumes that resolve to "/" are left out
+    out = [HOME]
     for base in ("/mnt", "/media", "/Volumes"):
         if os.path.isdir(base):
-            out += [p for p in Path(base).iterdir() if p.is_dir()]
+            for p in Path(base).iterdir():
+                try:
+                    if p.is_dir() and str(p.resolve()) != "/" and os.access(p, os.W_OK):
+                        out.append(p)
+                except OSError:
+                    pass
     return out
 
 def free_gb(p):
     try:
-        return round(shutil.disk_usage(Path(p).anchor or "/").free / 2**30, 1)
+        target = (Path(p).anchor or "/") if WIN else p          # on macOS/Linux each mount has its own free space
+        return round(shutil.disk_usage(target).free / 2**30, 1)
     except OSError:
         return None
 
@@ -109,14 +117,15 @@ def describe(root, how):
 def claude_side():
     plug = load_json(CLAUDE / "plugins/installed_plugins.json") or {}
     return {
+        # the ffmpeg-skill repo ships ffmpeg.md; Claude Code needs a SKILL.md next to it (see SKILL.md, step 1)
         "skill_ffmpeg": (CLAUDE / "skills/ffmpeg/SKILL.md").exists(),
         "plugin_hyperframes": any(k.startswith("hyperframes@") for k in plug.get("plugins", {})),
     }
 
 def suggest():
     """A data disk with the most free space (not the system disk when there is another), plus a plain name."""
-    ds = [d for d in drives() if free_gb(d)]
-    sysd = Path(os.environ.get("SystemDrive", "C:") + "/") if WIN else Path("/")
+    ds = [d for d in drives() if free_gb(d) and not path_problems(d)]
+    sysd = Path(os.environ.get("SystemDrive", "C:") + "/") if WIN else HOME
     others = [d for d in ds if str(d).lower() != str(sysd).lower()] or ds
     best = max(others, key=lambda d: free_gb(d) or 0) if others else HOME
     return {"path": (Path(best) / DEFAULT_NAME).as_posix(), "livre_gb": free_gb(best)}

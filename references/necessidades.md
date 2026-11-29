@@ -37,7 +37,9 @@ Monte o plano somando as linhas que se aplicam às respostas. Os itens repetidos
 | Abertura, vinheta, evento | Sugira motion 3D (logo em relevo, partículas) além dos textos animados. |
 | Gravação de tela | whisperx para cortar pausas. HyperFrames para zoom e destaques. |
 | Material HDR (iPhone em HLG ou PQ) | Confirme que o ffmpeg tem `zscale`. Registre no briefing que é preciso converter para SDR. |
-| Sem GPU NVIDIA | Evite os efeitos de IA em vídeo. whisperx e yunet/mediapipe ainda funcionam em CPU. |
+| Mac com chip Apple (M1 ou mais novo) | Tudo funciona: os modelos rodam na GPU do chip (MPS). Os efeitos de IA em vídeo ficam mais lentos que numa NVIDIA; para muitos planos, combine trechos curtos ou deixe rodando em segundo plano. |
+| Mac com processador Intel | Sem PyTorch: só yunet, mediapipe, threejs e o que é ffmpeg/HyperFrames. |
+| Sem GPU NVIDIA nem chip Apple | Evite os efeitos de IA em vídeo. whisperx e yunet/mediapipe ainda funcionam em CPU. |
 
 ## Tamanhos aproximados (para mostrar no plano)
 
@@ -45,7 +47,7 @@ Monte o plano somando as linhas que se aplicam às respostas. Os itens repetidos
 |---|---|---|
 | ffmpeg, git, Node | ~200 MB | ~600 MB |
 | HyperFrames (plugin + Chrome headless no primeiro render) | ~200 MB | ~500 MB |
-| torch CUDA | ~2,8 GB | ~6 GB |
+| torch CUDA (no Mac, ~0,1 GB: o build MPS é bem menor) | ~2,8 GB | ~6 GB |
 | whisperx (+ modelo de fala medium e alinhamento do idioma, baixados na instalação) | ~0,5 GB + ~2,7 GB | ~4 GB |
 | sam2 + cutie | ~0,5 GB | ~0,7 GB |
 | depth | ~0,1 GB | ~0,1 GB |
