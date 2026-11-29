@@ -52,12 +52,13 @@ python scripts/workstation.py register --root <raiz>
 
 | Ferramenta | Windows (winget) | Linux (apt) | macOS (brew) | Para quê |
 |---|---|---|---|---|
-| ffmpeg completo | `winget install Gyan.FFmpeg` | `sudo apt install ffmpeg` | `brew install ffmpeg` | todo corte, cor, áudio e exportação |
+| ffmpeg completo | `winget install Gyan.FFmpeg` | `sudo apt install ffmpeg` | `brew install ffmpeg-full` (veja abaixo) | todo corte, cor, áudio e exportação |
 | git | `winget install Git.Git` | `sudo apt install git` | `brew install git` | skills e repositórios |
 | Node 18+ | `winget install OpenJS.NodeJS.LTS` | NodeSource ou `nvm` | `brew install node` | HyperFrames e three.js |
 | Python 3.12 | `winget install Python.Python.3.12` | `sudo apt install python3.12 python3.12-venv` | `brew install python@3.12` | ferramentas de IA |
 
 - O ffmpeg precisa de `libx264`. Para material HDR precisa também de `zscale`. O build "full" do gyan.dev tem os dois, e o `check_env.py` confere.
+- No macOS, o `ffmpeg` comum do Homebrew vem sem `zscale`. Use o `ffmpeg-full`, que tem os dois. Ele não entra no PATH sozinho: acrescente `export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"` ao `~/.zshrc` e abra um terminal novo. Se o `ffmpeg` comum já estiver instalado, pode ficar; o `ffmpeg-full` passa na frente.
 - O driver NVIDIA quem instala é o usuário, pelo site da NVIDIA.
 - Depois de instalar, abra um terminal novo (o PATH só atualiza assim) e rode o `check_env.py` de novo.
 
@@ -69,6 +70,9 @@ claude plugin marketplace add heygen-com/hyperframes
 claude plugin install hyperframes@hyperframes
 ```
 
+- O repositório da skill ffmpeg traz `ffmpeg.md`, e o Claude Code só carrega uma skill que tenha `SKILL.md`. Depois do clone, crie o `SKILL.md` e esconda-o do git:
+  - macOS/Linux: `cd ~/.claude/skills/ffmpeg && ln -s ffmpeg.md SKILL.md && echo SKILL.md >> .git/info/exclude`
+  - Windows: `copy ffmpeg.md SKILL.md` na pasta da skill, mais a mesma linha no `.git\info\exclude`. Por ser uma cópia, repita o `copy` depois de cada atualização.
 - Se a skill ffmpeg já existir, use `git -C ~/.claude/skills/ffmpeg pull`.
 - Plugins e skills novos só carregam numa sessão nova do Claude Code. Lembre o usuário disso no fim.
 

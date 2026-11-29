@@ -117,6 +117,7 @@ def describe(root, how):
 def claude_side():
     plug = load_json(CLAUDE / "plugins/installed_plugins.json") or {}
     return {
+        # the ffmpeg-skill repo ships ffmpeg.md; Claude Code needs a SKILL.md next to it (see SKILL.md, step 1)
         "skill_ffmpeg": (CLAUDE / "skills/ffmpeg/SKILL.md").exists(),
         "plugin_hyperframes": any(k.startswith("hyperframes@") for k in plug.get("plugins", {})),
     }

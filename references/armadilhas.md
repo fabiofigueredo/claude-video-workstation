@@ -135,5 +135,14 @@ A versão 5.1 só tem pacote pronto para macOS 15 ou mais novo. Num macOS anteri
 **Mac com processador Intel.**
 O PyTorch não publica mais versões para ele. O instalador para com uma mensagem; yunet, mediapipe e threejs funcionam normalmente.
 
+**macOS: o ffmpeg do Homebrew não tem `zscale` (`ffmpeg_zscale` aparece com `--`).**
+Visto no primeiro Mac de teste. O `brew install ffmpeg` comum passou a vir sem `libzimg`. Instale `brew install ffmpeg-full` e ponha a pasta dele na frente do PATH: `echo 'export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"' >> ~/.zshrc`, depois abra um terminal novo e rode o `check_env.py` de novo.
+
+**A skill ffmpeg não aparece no Claude Code.**
+Visto no primeiro Mac de teste. O repositório dela traz `ffmpeg.md` em vez de `SKILL.md`. Crie o link (`ln -s ffmpeg.md SKILL.md` na pasta da skill; no Windows, uma cópia) e acrescente `SKILL.md` ao `.git/info/exclude`, para o `git pull` continuar funcionando.
+
+**HyperFrames: arquivos do Git LFS ficaram como "ponteiros".**
+Visto no primeiro Mac de teste, sem o `git-lfs` instalado. Os arquivos afetados são exemplos e mídia de demonstração do plugin. Se algum render do HyperFrames reclamar de arquivo inválido, instale `brew install git-lfs`, rode `git lfs install` e reinstale o plugin.
+
 **O WhisperX não usa a GPU do Mac.**
 É esperado: o faster-whisper (CTranslate2) não tem backend Metal. A transcrição roda na CPU com `compute_type="int8"`, que nos chips Apple costuma ficar na ordem do tempo real do áudio.
