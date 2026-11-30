@@ -33,9 +33,9 @@ video.addEventListener("timeupdate", () => {
   chapterBtns.forEach((b, i) => b.classList.toggle("on", i === cur));
 });
 
-// keep the statement chip on the 3D opener part of the demo
-const chip = document.getElementById("chip-video");
-chip.addEventListener("timeupdate", () => { if (chip.currentTime < 49.5 || chip.currentTime > 55.8) chip.currentTime = 49.5; });
+// only one video with sound at a time: starting one pauses the others
+const players = [...document.querySelectorAll("video[controls]")];
+players.forEach((v) => v.addEventListener("play", () => players.forEach((o) => { if (o !== v) o.pause(); })));
 
 // ---------- component filters ----------
 const rows = [...document.querySelectorAll("#rows .row")];

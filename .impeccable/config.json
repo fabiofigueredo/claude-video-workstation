@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "docs/index.html"
+        ],
+        "createdAt": "2026-11-30T18:45:20.163Z",
+        "reason": "User confirmed: asked for the tools list to scroll horizontally in an automatic slider"
+      }
+    ]
+  }
+}

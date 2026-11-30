@@ -9,7 +9,7 @@
 ![Claude Code skill](https://img.shields.io/badge/Claude%20Code-skill-F2EDE6)
 ![EN / PT-BR](https://img.shields.io/badge/lang-EN%20%2F%20PT--BR-5d5750)
 
-[![Demo: a Reels project built with the skill / Demo: um Reels montado com a skill](docs/assets/poster.jpg)](https://fabiofigueredo.github.io/claude-video-workstation/#demo)
+[![Demo: a 60 s commercial made with the skill, step by step / Demo: um comercial de 60 s feito com a skill, passo a passo](docs/assets/passo-a-passo.jpg)](https://fabiofigueredo.github.io/claude-video-workstation/#demo)
 
 **Site, demo video and docs / Site, vídeo de exemplo e documentação:** https://fabiofigueredo.github.io/claude-video-workstation/
 
