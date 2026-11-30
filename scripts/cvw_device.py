@@ -65,7 +65,8 @@ def load_cutie(weights, dev=None):
 
     dev = dev or device()
     GlobalHydra.instance().clear()                # SAM2 also uses hydra; a second initialize would fail
-    with initialize_config_dir(version_base="1.3.2", config_dir=os.path.join(os.path.dirname(cutie.__file__), "config"),
+    # cutie can be a namespace package (no __init__.py, so __file__ is None); __path__ works either way
+    with initialize_config_dir(version_base="1.3.2", config_dir=os.path.join(list(cutie.__path__)[0], "config"),
                                job_name="cvw"):
         cfg = compose(config_name="eval_config")
     with open_dict(cfg):
