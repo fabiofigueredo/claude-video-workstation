@@ -96,6 +96,7 @@ def installed(root):
         "yunet": any((root / "models").glob("face_detection_yunet_*.onnx")) if has("models") else False,
         "mediapipe": has("venv-mediapipe") and has("models/blaze_face_short_range.tflite"),
         "threejs": has("motion/node_modules/three/package.json"),
+        "tts": has("venv-tts/Scripts/python.exe" if WIN else "venv-tts/bin/python"),
     }
     return [k for k, v in found.items() if v]
 

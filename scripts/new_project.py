@@ -57,6 +57,18 @@ def probe(f):
                     "hdr": {"arib-std-b67": "HLG", "smpte2084": "PQ"}.get(v.get("color_transfer"))})
     return out
 
+def color_fix(f):
+    """ffmpeg 9 refuses to convert video whose transfer curve is unset ("Unsupported input", error -129), which is
+    common in ProRes from stock libraries. Declaring it as bt709 (what an unset SDR file means) lets it through;
+    files that do carry a curve, HDR included, are left alone."""
+    ff = shutil.which("ffprobe")
+    if not ff:
+        return ""
+    r = subprocess.run([ff, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_transfer",
+                        "-of", "csv=p=0", str(f)], capture_output=True, text=True, timeout=60)
+    trc = r.stdout.strip().splitlines()[0].strip() if r.stdout.strip() else ""
+    return "setparams=color_trc=bt709," if trc in ("", "unknown", "unspecified", "reserved") else ""
+
 def scan(d):
     d = Path(d).expanduser().resolve()
     files = [f for name in ("Brutos", "Musica", "Graficos", "Referencias") if (d / name).is_dir()
@@ -80,9 +92,10 @@ def reference(d, scene=0.3):
         if not ff:
             return info
         dur = info.get("duracao_s") or 0
+        fix = color_fix(f)
         # small frames are enough to see a cut and make the scan many times faster than full resolution
         r = subprocess.run([ff, "-hide_banner", "-nostats", "-i", str(f), "-an", "-sn", "-vf",
-                            f"scale=320:-2,select='gt(scene,{scene})',showinfo", "-f", "null", "-"],
+                            f"{fix}scale=320:-2,select='gt(scene,{scene})',showinfo", "-f", "null", "-"],
                            capture_output=True, text=True, encoding="utf-8", errors="replace")
         cuts = [round(float(t), 2) for t in re.findall(r"pts_time:([\d.]+)", r.stderr)]
         info["cortes"] = len(cuts)
@@ -92,7 +105,7 @@ def reference(d, scene=0.3):
             out_dir.mkdir(parents=True, exist_ok=True)
             sheet = out_dir / f"{f.stem}_quadros.jpg"
             subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-y", "-i", str(f), "-an", "-vf",
-                            f"fps=12/{dur},scale=480:-2,tile=4x3:padding=6:color=black", "-frames:v", "1",
+                            f"{fix}fps=12/{dur},scale=480:-2,format=yuvj420p,tile=4x3:padding=6:color=black", "-frames:v", "1",
                             "-q:v", "3", str(sheet)])
             if sheet.exists():
                 info["folha_de_quadros"] = str(sheet)

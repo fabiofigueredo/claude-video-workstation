@@ -190,6 +190,25 @@ Adapte os exemplos ao tipo de vídeo do usuário em vez de repetir este texto.
 
 ---
 
+## Kokoro (locução local)
+
+**O que é:** um modelo pequeno de voz sintética (82 milhões de parâmetros) que roda no próprio computador, sem conta e sem internet depois do primeiro uso. O HyperFrames o usa no comando `tts`; a skill instala o `kokoro-onnx` num ambiente separado.
+
+**Para que serve:**
+- narração quando o material não tem fala (banco de imagens, produto, lugares);
+- um rascunho de locução para aprovar o roteiro antes de gravar a voz de verdade;
+- com o WhisperX, legendas com o tempo exato de cada palavra: alinhe o **texto do roteiro** ao áudio gerado (`whisperx.align` com o texto conhecido) em vez de transcrever, e as legendas saem com a grafia certa.
+
+**Exemplos de pedido:**
+- "gera a locução do roteiro com voz feminina em português, um pouco mais calma"
+- "regrava só a frase 3 com outra palavra"
+
+**Vozes em português:** `pf_dora` (feminina), `pm_alex` e `pm_santa` (masculinas), com `--lang pt-br`. Use `-s 0.9` a `0.95` para um ritmo mais calmo. Confira cada frase transcrevendo com o WhisperX: palavras curtas no fim da frase ("sol") às vezes saem alongadas; reescrever a frase resolve.
+
+**Precisa:** roda em CPU, uma frase leva poucos segundos. O ambiente tem ~150 MB; o modelo (~330 MB) é baixado pelo HyperFrames na primeira locução. Rode o `tts` com `HYPERFRAMES_PYTHON=<raiz>/venv-tts/...python`.
+
+---
+
 ## Desempenho de referência
 
 Medido numa GTX 1050 Ti de 4 GB:

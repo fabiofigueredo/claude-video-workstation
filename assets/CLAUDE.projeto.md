@@ -24,6 +24,7 @@ Antes de decisões de corte, ritmo ou texto, releia o briefing. Se algo mudar no
 - **ffmpeg:** {{FFMPEG}}
 - **Python com torch/GPU:** `{{PYTHON_VIDEO}}`
 - **Python com MediaPipe:** `{{PYTHON_MEDIAPIPE}}`
+- **Locução (Kokoro, se instalada):** rode `hyperframes tts` com `HYPERFRAMES_PYTHON={{RAIZ}}/venv-tts/Scripts/python.exe` (no macOS e no Linux, `bin/python`). Vozes em português: `pf_dora`, `pm_alex`, `pm_santa`, com `--lang pt-br`. Para as legendas, alinhe o texto do roteiro ao áudio com o WhisperX (`whisperx.align`), em vez de transcrever.
 - **three.js (motion 3D):** `{{RAIZ}}/motion/node_modules/three`. Cada cena 3D é um projeto do HyperFrames em `work/`, criado a partir de `assets/threejs-cena/` da skill, com `copiar_three.py --root {{RAIZ}}` para levar a biblioteca e os addons para `lib/three/`.
 - **Estação de vídeo (raiz das ferramentas):** `{{RAIZ}}`, registrada em `~/.claude/claude-video-workstation.json` e compartilhada por todos os projetos desta máquina. Os repositórios, os pesos e os caches ficam aqui; `stack.json` tem as versões. Nunca instale uma segunda cópia em outra pasta.
 - **GPU:** {{GPU}}

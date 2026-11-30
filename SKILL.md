@@ -137,6 +137,7 @@ Depois entenda o que o usuário vai produzir. As respostas definem o que falta i
 - **Material bruto:** só se a pasta `Brutos/` estiver vazia ou não responder. Opções: uma câmera, várias câmeras (talvez com áudio separado), gravação de tela, ainda não gravado.
 - **Quais efeitos com IA:** só se marcou "efeitos com IA". Pergunte quais de fato (múltipla escolha): recorte da pessoa e texto atrás dela; desfoque de fundo realista; recorte em fotos e miniaturas. Cada um puxa componentes diferentes, e o que ficar de fora pode ser instalado depois em poucos minutos.
 - **Idioma da fala:** só se o plano tiver WhisperX. O modelo de alinhamento do idioma é baixado na instalação (padrão: português).
+- **Locução gerada:** só se os brutos não têm fala (o `scan` mostra vídeos sem áudio ou de banco de imagens) e o vídeo pede narração. Ofereça a voz local (componente `tts`) ou que o usuário grave a voz e a coloque em `Musica/`. Sem fala nenhuma, o WhisperX não tem o que transcrever.
 - **Trilha musical:** sim, não ou ainda não sei. Se for sim, peça os arquivos em `Musica/` e registre no briefing.
 - **Estilo ou referência:** só se `Referencias/` estiver vazia. Cores, fonte, um vídeo de exemplo (que pode ir para `Referencias/`). É opcional e vai para o briefing.
 
@@ -175,7 +176,7 @@ py -3.12 scripts/setup_ai_stack.py --root <raiz> --only <lista do plano> --lang 
 
 No macOS e no Linux, troque `py -3.12` por `python3.12`.
 
-- **Componentes:** `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `opencv`, `yunet`, `mediapipe`, `threejs`. O `torch` entra quando houver `whisperx`, `sam2`, `cutie`, `depth` ou `ben2`; o `opencv` entra quando houver `yunet`, `sam2`, `cutie`, `depth` ou `ben2`. O script inclui essas bases sozinho e avisa. O plano leve (vertical seguindo o rosto: `yunet`, `mediapipe`) não baixa o torch.
+- **Componentes:** `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `opencv`, `yunet`, `mediapipe`, `threejs`, `tts`. O `torch` entra quando houver `whisperx`, `sam2`, `cutie`, `depth` ou `ben2`; o `opencv` entra quando houver `yunet`, `sam2`, `cutie`, `depth` ou `ben2`. O script inclui essas bases sozinho e avisa. O plano leve (vertical seguindo o rosto: `yunet`, `mediapipe`) não baixa o torch.
 - **Velocidade:** o tempo é quase todo download (o torch CUDA tem 2,9 GB). Diga ao usuário uma estimativa a partir do total do plano e da internet dele (a 5 MB/s, 1 GB leva ~3,5 min). O script:
   - instala com o uv (vários pacotes em paralelo), refazendo com o pip qualquer passo em que o uv falhe;
   - baixa os pesos dos modelos desde o início, em paralelo com os pacotes;
@@ -188,7 +189,7 @@ No macOS e no Linux, troque `py -3.12` por `python3.12`.
 - **Trava de versões:** depois, todo `pip install` no venv de vídeo deve usar `-c <raiz>/pin.txt`. Sem isso, o pip troca o torch CUDA por um de CPU sem avisar.
 - **Rodar de novo:** pode. O script pula o que já está pronto e retoma downloads interrompidos.
 - **Segurança:** os repositórios vêm num commit fixo, já testado, e cada arquivo de pesos é conferido pelo SHA-256 antes de ser usado. Se um download chegar diferente do esperado, o script apaga o arquivo e para com uma mensagem.
-- **Ambientes:** são dois venvs, `venv-video` (tudo com torch) e `venv-mediapipe` (o MediaPipe fixa o próprio opencv).
+- **Ambientes:** `venv-video` (tudo com torch), `venv-mediapipe` (o MediaPipe fixa o próprio opencv) e, com `tts`, `venv-tts` (Kokoro). O comando `hyperframes tts` acha esse Python pela variável `HYPERFRAMES_PYTHON`, que os comandos do projeto definem na hora; o modelo (~330 MB) vem na primeira locução.
 - **Resultado:** as versões ficam registradas em `<raiz>/stack.json`, e a raiz fica registrada para as próximas execuções da skill.
 
 ## 5. Teste
@@ -199,6 +200,7 @@ Rode **fora** da pasta raiz, porque a pasta `sam2/` de lá esconde o pacote inst
 <raiz>/venv-video/Scripts/python scripts/smoke_test.py --root <raiz> --only <itens do plano, sem mediapipe>
 <raiz>/venv-mediapipe/Scripts/python scripts/smoke_test.py --root <raiz> --only mediapipe
 python scripts/smoke_test.py --root <raiz> --only threejs        # usa o Node; qualquer Python serve
+<raiz>/venv-tts/Scripts/python scripts/smoke_test.py --root <raiz> --only tts
 ```
 
 - No Linux e no macOS o caminho é `bin/python`.

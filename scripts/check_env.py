@@ -81,6 +81,7 @@ def main():
             "mediapipe_models": has("models/blaze_face_short_range.tflite"),
             "threejs": has("motion/node_modules/three/package.json"),
             "venv_mediapipe": (root / "venv-mediapipe").exists(),
+            "venv_tts": (root / "venv-tts").exists(),
         }
     if not sys.stdout.isatty():
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")

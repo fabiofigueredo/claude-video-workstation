@@ -41,6 +41,10 @@ Abra o Claude Code **dentro desta pasta**. Ele lê o `CLAUDE.md` e já sabe do q
 ### Vertical seguindo o rosto (MediaPipe, YuNet)
 - "transforma o vídeo em 9:16 seguindo o rosto de quem fala"
 
+### Locução gerada (Kokoro)
+- "gera a locução do roteiro com voz feminina, um pouco mais calma"
+- "troca a frase 2 por 'Desde o primeiro gole' e regrava só ela"
+
 ### Fotos e miniaturas (BEN2)
 - "faz uma capa com a pessoa recortada sobre a cor da marca"
 

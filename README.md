@@ -72,6 +72,7 @@ After that, you edit by talking to Claude: "cut the long pauses", "make it verti
 | [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) | Per-pixel depth: realistic background blur, darkening only the background. | recommended | ~100 MB |
 | [BEN2](https://github.com/PramaLLC/BEN2) | High-precision background removal for photos and thumbnails. | recommended | ~1.1 GB |
 | [MediaPipe](https://github.com/google-ai-edge/mediapipe) | Face landmarks: reframe 16:9 into 9:16 following whoever is speaking. | no | ~5 MB |
+| [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (kokoro-onnx) | **Local voice-over** for HyperFrames' `tts`: narration when the footage has no speech, in Portuguese, English and more. | no | ~0.5 GB |
 
 The combination YuNet → SAM 2.1 → Cutie → Depth Anything is what makes effects like *text passing behind the person* and *lens-like background blur* possible.
 
@@ -150,12 +151,12 @@ py -3.12 scripts/setup_ai_stack.py --root D:/AI --only whisperx,yunet,mediapipe
 D:/AI/venv-video/Scripts/python scripts/smoke_test.py --root D:/AI --only torch,whisperx,yunet
 ```
 
-The components are `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `opencv`, `yunet`, `mediapipe` and `threejs` (installed with npm). Base dependencies (`torch`, `opencv`) are added automatically when needed.
+The components are `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `opencv`, `yunet`, `mediapipe`, `threejs` (installed with npm) and `tts` (Kokoro voice-over). Base dependencies (`torch`, `opencv`) are added automatically when needed.
 
 ### Good to know
 
 - **One workstation folder per machine.** Pick it without accents or spaces (e.g. `D:/ClaudeVideo`); some libraries fail silently on such paths. It is registered in `~/.claude/claude-video-workstation.json`, and every later project reuses it. Set `CVW_ROOT` to point the skill at another folder.
-- **Two Python environments** are created: `venv-video` (PyTorch stack) and `venv-mediapipe`, because MediaPipe pins its own OpenCV.
+- **Separate Python environments:** `venv-video` (PyTorch stack), `venv-mediapipe`, because MediaPipe pins its own OpenCV, and `venv-tts` for Kokoro, which HyperFrames' `tts` finds through `HYPERFRAMES_PYTHON`.
 - **Versions are recorded** in `<root>/stack.json` and locked in `<root>/pin.txt`.
 - **Install time is mostly download** (the CUDA build of PyTorch alone is 2.9 GB). To keep it short, the installer:
   - uses [uv](https://github.com/astral-sh/uv) for parallel package downloads, falling back to pip;
@@ -238,6 +239,7 @@ Depois disso, você edita conversando com o Claude: "corta as pausas longas", "d
 | [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) | Profundidade por pixel: desfoque de fundo realista, escurecer só o fundo. | recomendada | ~100 MB |
 | [BEN2](https://github.com/PramaLLC/BEN2) | Recorte de fundo de alta precisão em fotos e miniaturas. | recomendada | ~1,1 GB |
 | [MediaPipe](https://github.com/google-ai-edge/mediapipe) | Pontos do rosto: reenquadrar 16:9 em 9:16 seguindo quem fala. | não | ~5 MB |
+| [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (kokoro-onnx) | **Locução local** para o `tts` do HyperFrames: narração quando o material não tem fala, em português, inglês e outros. | não | ~0,5 GB |
 
 A combinação YuNet → SAM 2.1 → Cutie → Depth Anything é o que permite efeitos como *texto passando atrás da pessoa* e *desfoque de fundo de lente*.
 
@@ -316,12 +318,12 @@ py -3.12 scripts/setup_ai_stack.py --root D:/IA --only whisperx,yunet,mediapipe
 D:/IA/venv-video/Scripts/python scripts/smoke_test.py --root D:/IA --only torch,whisperx,yunet
 ```
 
-Os componentes são `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `opencv`, `yunet`, `mediapipe` e `threejs` (instalado via npm). As bases (`torch`, `opencv`) entram automaticamente quando necessárias.
+Os componentes são `torch`, `whisperx`, `sam2`, `cutie`, `depth`, `ben2`, `opencv`, `yunet`, `mediapipe`, `threejs` (instalado via npm) e `tts` (locução Kokoro). As bases (`torch`, `opencv`) entram automaticamente quando necessárias.
 
 ### Bom saber
 
 - **Uma pasta de estação por máquina.** Escolha um caminho sem acentos nem espaços (ex.: `D:/ClaudeVideo`), porque algumas bibliotecas falham em silêncio nesses caminhos. Ela fica registrada em `~/.claude/claude-video-workstation.json` e todo projeto seguinte a reaproveita. Para apontar a skill para outra pasta, use a variável `CVW_ROOT`.
-- **São criados dois ambientes Python:** `venv-video` (pilha PyTorch) e `venv-mediapipe`, porque o MediaPipe fixa o próprio OpenCV.
+- **Ambientes Python separados:** `venv-video` (pilha PyTorch), `venv-mediapipe`, porque o MediaPipe fixa o próprio OpenCV, e `venv-tts` para o Kokoro, que o `tts` do HyperFrames acha pela variável `HYPERFRAMES_PYTHON`.
 - **As versões ficam registradas** em `<raiz>/stack.json` e travadas em `<raiz>/pin.txt`.
 - **O tempo de instalação é quase todo download** (só o PyTorch com CUDA tem 2,9 GB). Para encurtar, o instalador:
   - usa o [uv](https://github.com/astral-sh/uv), que baixa os pacotes em paralelo, com o pip de reserva;

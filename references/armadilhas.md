@@ -47,6 +47,9 @@ O MediaPipe fixa o próprio `opencv-contrib-python`. Por isso ele fica em `venv-
 **`conteúdo diferente do esperado (sha256 …)`.**
 O arquivo de pesos baixado não bate com o conferido pela skill: download corrompido, proxy que trocou o conteúdo ou o autor republicou o arquivo. O script já apagou a cópia ruim. Rode de novo; se repetir, baixe pelo navegador a partir do link da linha `$`, confira o SHA-256 (`certutil -hashfile <arquivo> SHA256` no Windows, `sha256sum` no Linux) e só então coloque em `<raiz>/downloads`.
 
+**`The kokoro-onnx package is not installed` ao rodar `hyperframes tts`.**
+O comando de locução do HyperFrames usa o Python que acha no PATH. Instale o componente `tts` (`setup_ai_stack.py --only tts`) e rode o comando com `HYPERFRAMES_PYTHON=<raiz>/venv-tts/Scripts/python.exe` (no macOS e no Linux, `bin/python`). Não instale o `kokoro-onnx` no `venv-video`: ele traz outro `onnxruntime` e outra `numpy`.
+
 **A skill não achou a estação que já existe.**
 O registro fica em `~/.claude/claude-video-workstation.json`. Se a pasta mudou de disco ou de nome, rode `python scripts/workstation.py register --root <novo caminho>`. A busca automática só olha o primeiro nível de cada disco (`D:/ClaudeVideo` sim, `D:/Ferramentas/ClaudeVideo` não); para outro lugar, registre ou defina a variável `CVW_ROOT`.
 
@@ -85,6 +88,9 @@ O mesmo vale para `cv2.imread`: use `cv2.imdecode(np.fromfile(caminho, np.uint8)
 O plano pode começar num detalhe (mãos, objeto). Procure nos primeiros 30 quadros e no quadro do meio antes de desistir.
 
 ## ffmpeg
+
+**`Unsupported input (Error number -129 occurred)` ou `Could not open encoder before EOF`, só em alguns clipes.**
+Visto no ffmpeg 9 com ProRes 10 bits de banco de imagens. O arquivo não informa a curva de transferência de cor (`color_transfer=unknown` no `ffprobe`), e o ffmpeg 9 se recusa a converter. Comece o filtro com `setparams=color_trc=bt709,` (é o que um arquivo SDR sem essa informação quer dizer). Para tirar um quadro em PNG, passe ainda por `scale` e `format=yuv420p` antes de `-pix_fmt rgb24`. O `new_project.py` já faz isso sozinho na análise de referências; antes, um ProRes assim dava "0 cortes" sem erro e nenhuma folha de quadros. Não use esse `setparams` em material com curva informada, HDR principalmente.
 
 **Imagem do iPhone lavada ou acinzentada.**
 É HLG (HDR). Converta antes da correção de cor:

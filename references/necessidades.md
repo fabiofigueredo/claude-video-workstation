@@ -23,6 +23,7 @@ Monte o plano somando as linhas que se aplicam às respostas. Os itens repetidos
 | Desfoque de fundo realista (por profundidade), escurecer só o fundo | torch, opencv, depth | Junte com sam2 + cutie se o desfoque tiver de respeitar o contorno da pessoa. |
 | Recorte de pessoa em fotos, miniaturas, capas | torch, opencv, ben2 | Imagem parada; o BEN2 tem bordas melhores que o SAM2. |
 | Reenquadrar 16:9 para 9:16 seguindo o rosto | opencv, yunet, mediapipe | Leve, roda bem em CPU. |
+| Locução gerada (o material não tem fala, ou rascunho de narração) | tts (+ torch, whisperx para as legendas) | Leve, roda em CPU. Português, inglês, espanhol, francês, italiano e outros. Para legendas, alinhe o texto do roteiro ao áudio com o WhisperX. |
 | Trilha e mixagem (ducking, volume padrão de plataforma) | — | Só ffmpeg. Sugira a pasta `Musica/`. |
 
 ## Pelo tipo de vídeo e pelo material: o que sugerir se o usuário não marcou
@@ -54,3 +55,4 @@ Monte o plano somando as linhas que se aplicam às respostas. Os itens repetidos
 | ben2 | ~1,1 GB | ~1,2 GB |
 | yunet + mediapipe (sem torch) | ~0,1 GB + ~0,3 GB de pacotes | ~0,6 GB |
 | threejs | ~5 MB (npm) | ~21 MB |
+| tts (Kokoro) | ~0,1 GB de pacotes + ~0,33 GB de modelo no primeiro uso | ~0,5 GB |

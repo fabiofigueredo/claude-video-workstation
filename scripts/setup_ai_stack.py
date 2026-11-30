@@ -11,6 +11,7 @@ Componentes (cada um pode ser escolhido com --only / --skip):
   yunet      detector de rosto YuNet (onnx do opencv_zoo)
   mediapipe  MediaPipe em ambiente separado + modelos de rosto
   threejs    three.js para motion 3D nas animações do HyperFrames (via npm, precisa de Node)
+  tts        locução local (Kokoro, via kokoro-onnx) em ambiente separado, usada por `hyperframes tts`
 
 Uso:
   python setup_ai_stack.py --root D:/IA                 # tudo
@@ -80,7 +81,9 @@ CUTIE_REQS = ["cython", "gitpython>=3.1", "thinplate@git+https://github.com/chei
               "tensorboard>=2.11", "numpy>=1.21", "Pillow>=9.5", "scipy>=1.7", "pycocotools>=2.0.7", "tqdm>=4.66.1",
               "gdown>=4.7.1", "einops>=0.6", "hydra-core>=1.3.2", "charset-normalizer>=3.1.0", "easydict", "av>=0.5.2",
               "requests"]
-ORDER = ["torch", "whisperx", "sam2", "cutie", "depth", "ben2", "opencv", "yunet", "mediapipe", "threejs"]
+ORDER = ["torch", "whisperx", "sam2", "cutie", "depth", "ben2", "opencv", "yunet", "mediapipe", "threejs", "tts"]
+# tested together: kokoro-onnx brings onnxruntime and espeak-ng (no system install needed)
+TTS_PACKAGES = ["kokoro-onnx==0.6.1", "soundfile==0.14.0"]
 THREE_VERSION = "0.187.0"
 # one line per step, printed before it runs, so the person installing knows what each piece is for
 DESC = {
@@ -94,6 +97,7 @@ DESC = {
     "yunet": "YuNet: detector de rostos rápido, ponto de partida dos recortes e enquadramentos",
     "mediapipe": "MediaPipe: pontos do rosto para reenquadrar em vertical seguindo quem fala",
     "threejs": "three.js: motion 3D (logos e textos em relevo, partículas, produtos, câmera voando) dentro do HyperFrames",
+    "tts": "Kokoro: locução gerada no próprio computador, em português e outros idiomas, sem conta nem internet",
 }
 NEEDS_TORCH = {"whisperx", "sam2", "cutie", "depth", "ben2"}
 NEEDS_OPENCV = {"sam2", "cutie", "depth", "ben2", "yunet"}
@@ -198,8 +202,10 @@ class Setup:
         self.root, self.dry, self.a = Path(a.root).resolve(), a.dry_run, a
         self.venv = self.root / "venv-video"
         self.mpvenv = self.root / "venv-mediapipe"
+        self.ttsvenv = self.root / "venv-tts"
         self.py = self.venv / ("Scripts/python.exe" if WIN else "bin/python")
         self.mppy = self.mpvenv / ("Scripts/python.exe" if WIN else "bin/python")
+        self.ttspy = self.ttsvenv / ("Scripts/python.exe" if WIN else "bin/python")
         self.pin = self.root / "pin.txt"
         self.store = self.root / "downloads"     # one copy of every weight file; hard-linked into each repo folder
         self.cache = Path(a.cache_dir).resolve() if a.cache_dir else self.root / "cache"
@@ -228,7 +234,7 @@ class Setup:
         if self.uv:
             return self.uv
         exe = "Scripts/uv.exe" if WIN else "bin/uv"
-        found = shutil.which("uv") or next((str(v / exe) for v in (self.venv, self.mpvenv) if (v / exe).exists()), None)
+        found = shutil.which("uv") or next((str(v / exe) for v in (self.venv, self.mpvenv, self.ttsvenv) if (v / exe).exists()), None)
         if not found:
             local = Path(py).parent.parent / exe
             if Path(py).exists():
@@ -404,6 +410,16 @@ class Setup:
         self.pip("mediapipe", py=self.mppy, pin=False)
         self.fetch("mediapipe")
 
+    def step_tts(self):
+        # own small venv: HyperFrames' `tts` command runs this Python (HYPERFRAMES_PYTHON) for Kokoro; keeping it apart
+        # means its onnxruntime and numpy never touch the torch venv's pins
+        if not self.ttspy.exists():
+            self.run([self.a.python, "-m", "venv", self.ttsvenv])
+            self.run([self.ttspy, "-m", "pip", "install", "-q", "--upgrade", "pip"])
+        self.pip(*TTS_PACKAGES, py=self.ttspy, pin=False)
+        say(f"  para usar: HYPERFRAMES_PYTHON={self.ttspy} antes de `hyperframes tts` "
+            "(o modelo Kokoro, ~330 MB, é baixado pelo HyperFrames na primeira locução)")
+
     def step_threejs(self):
         # vendored per machine; each HyperFrames project copies build/ + the addons it uses into its own lib/three/
         npm = shutil.which("npm") or shutil.which("npm.cmd")
@@ -446,6 +462,7 @@ class Setup:
         if self.dry:
             return
         info = {"root": str(self.root), "python_video": str(self.py), "python_mediapipe": str(self.mppy),
+                "python_tts": str(self.ttspy) if self.ttspy.exists() else None,
                 "threejs": str(self.root / "motion/node_modules/three") if (self.root / "motion/node_modules/three").exists() else None,
                 "gpu": self.gpu() or self.apple(), "steps": self.done, "cache": str(self.cache), "weights": str(self.store)}
         if self.speech:
